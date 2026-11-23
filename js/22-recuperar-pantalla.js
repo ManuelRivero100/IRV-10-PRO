@@ -150,12 +150,14 @@ function _restaurarCatalogo(c){
 
 // ----- Asignaciones -----
 var _CAMPOS_ASIGNAR = ['asgRaw', 'asgPedido', 'asgCentro', 'asgTienda', 'asgDir', 'asgTel', 'asgKm', 'asgTr', 'asgDescripcion'];
-function _capturarAsignar(){ return { campos: _leerCampos(_CAMPOS_ASIGNAR), job: _asgJob, tec: _asgTec }; }
+function _capturarAsignar(){ return { campos: _leerCampos(_CAMPOS_ASIGNAR), job: _asgJob, catJob: _asgCatJob, tec: _asgTec }; }
 function _restaurarAsignar(c){
   if (!c) return;
   _ponerCampos(c.campos);
   var bJob = c.job && [].slice.call(document.querySelectorAll('#asgJobTgl button')).filter(function(b){ return b.textContent === c.job; })[0];
   if (bJob) setAsgJob(c.job, bJob);
+  var bCat = c.catJob && [].slice.call(document.querySelectorAll('#asgObrasTipoTgl button')).filter(function(b){ return b.textContent.trim() === c.catJob; })[0];
+  if (bCat) setAsgObrasTipo(c.catJob, bCat);
   var bTec = c.tec && [].slice.call(document.querySelectorAll('#asgTecTgl button')).filter(function(b){ return b.textContent === c.tec; })[0];
   if (bTec) setAsgTec(c.tec, bTec);
 }

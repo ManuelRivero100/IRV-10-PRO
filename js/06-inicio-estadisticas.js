@@ -329,11 +329,12 @@ function statsRenderResumen(datos){
       if(!acum[c.cod])acum[c.cod]={cod:c.cod,lab:c.lab,v:0,u:c.u};
       acum[c.cod].v+=c.v;
     });});
-    var hs=[],ks=[],ds=[];
-    Object.values(acum).forEach(function(c){if(c.u==='h')hs.push(c);else if(c.u==='km')ks.push(c);else if(c.u==='dieta')ds.push(c);});
+    var hs=[],ks=[],ds=[],os=[];
+    Object.values(acum).forEach(function(c){if(c.u==='h')hs.push(c);else if(c.u==='km')ks.push(c);else if(c.u==='dieta')ds.push(c);else if(c.u==='ud'||c.u==='sin')os.push(c);});
     if(hs.length){html+='<div class="rgroup-title">Horas</div>';var th=0;hs.forEach(function(c){html+=cRow(c.cod,c.lab,statsFmtH(c.v));th+=c.v;});if(hs.length>1)html+=totRow(statsFmtH(th));}
     if(ks.length){html+='<div class="rgroup-title">Kilometraje</div>';var tk=0;ks.forEach(function(c){html+=cRow(c.cod,c.lab,Math.round(c.v)+' km');tk+=c.v;});if(ks.length>1)html+=totRow(Math.round(tk)+' km');}
     if(ds.length){html+='<div class="rgroup-title">Dietas</div>';ds.forEach(function(c){html+=cRow(c.cod,c.lab,c.v+'');});}
+    if(os.length){html+='<div class="rgroup-title">Otros conceptos</div>';os.forEach(function(c){html+=cRow(c.cod,c.lab,c.u==='sin'?'':c.v+'');});}
   }
   el.innerHTML=html;
 }

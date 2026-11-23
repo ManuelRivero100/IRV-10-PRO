@@ -943,7 +943,7 @@ function buscarKmAsg(centro){
 
 function abrirAsignar() {
   if (!curCliente) return;
-  _asgJob = ''; _asgTec = '';
+  _asgJob = ''; _asgTec = ''; _asgCatJob = ''; _asgActualizarObrasTipo();
   $('asgRaw').value='';
   $('asgPedido').value=''; $('asgCentro').value=''; $('asgTienda').value=''; $('asgDir').value=''; $('asgTel').value=''; $('asgKm').value=''; $('asgTr').value=''; $('asgDescripcion').value='';
   ['asgTienda','asgDir','asgTel','asgKm','asgTr'].forEach(function(id){
@@ -1004,7 +1004,17 @@ function asgElegirAgenda(i){
   _asgSugs=[];
 }
 
-function setAsgJob(j, el) { _asgJob = j; document.querySelectorAll('#asgJobTgl button').forEach(function(b){b.classList.remove('active');}); el.classList.add('active'); }
+// En Mercadona, al elegir Obras se pide ya Climatizacion o Conductos (igual que en el parte): decide los materiales y los codigos del parte que salga de esta asignacion.
+var _asgCatJob='';
+function _asgActualizarObrasTipo(){
+  var t=$('asgObrasTipoTgl'); if(!t) return;
+  var si=!!(curCliente && curCliente.tipo==='mercadona' && _asgJob==='Obras');
+  t.style.display=si?'flex':'none';
+  if(si){ if(!_asgCatJob) _asgCatJob='Climatización'; } else _asgCatJob='';
+  t.querySelectorAll('button').forEach(function(b){ b.classList.toggle('active', si && b.textContent.trim()===_asgCatJob); });
+}
+function setAsgObrasTipo(tipo, el){ _asgCatJob=tipo; document.querySelectorAll('#asgObrasTipoTgl button').forEach(function(b){b.classList.remove('active');}); if(el) el.classList.add('active'); }
+function setAsgJob(j, el) { _asgJob = j; document.querySelectorAll('#asgJobTgl button').forEach(function(b){b.classList.remove('active');}); el.classList.add('active'); _asgActualizarObrasTipo(); }
 function setAsgTec(t, el) { _asgTec = t; document.querySelectorAll('#asgTecTgl button').forEach(function(b){b.classList.remove('active');}); el.classList.add('active'); }
 
 function _irAlCampo(id){
@@ -1037,6 +1047,7 @@ function guardarAsignacion() {
       pedido: pedido,
       centro: $('asgCentro').value.trim(),
       tienda: tienda, dir: dir, tel: tel, job: _asgJob,
+      catJob: (curCliente.tipo==='mercadona' && _asgJob==='Obras') ? (_asgCatJob||'Climatización') : null,
       km: $('asgKm').value.trim(), tr: $('asgTr').value.trim(),
       descripcion: $('asgDescripcion').value.trim(),
       tecnicoPrincipal: _asgTec,
@@ -1062,7 +1073,7 @@ function guardarAsignacion() {
       showMsg('asgMsg','✓ Incidencia asignada.'+(_irvGenerado?' N'+String.fromCharCode(186)+' '+pedido+'.':''),'success');
       _subirAgendaEntry(data.clienteId, data.centro, data.tienda, data.dir, data.tel, data.km, data.tr);
       $('asgPedido').value=''; $('asgCentro').value=''; $('asgTienda').value=''; $('asgDir').value=''; $('asgTel').value=''; $('asgKm').value=''; $('asgTr').value=''; $('asgDescripcion').value='';
-      _asgJob=''; _asgTec='';
+      _asgJob=''; _asgTec=''; _asgCatJob=''; _asgActualizarObrasTipo();
       document.querySelectorAll('#asgJobTgl button, #asgTecTgl button').forEach(function(b){b.classList.remove('active');});
       renderAsgLista();
       _asgCerrarFormulario('✓ Incidencia asignada.'+(_irvGenerado?' N'+String.fromCharCode(186)+' '+pedido+'.':''));
@@ -1072,7 +1083,7 @@ function guardarAsignacion() {
   // Reapertura desde Asignar: se actualiza la MISMA orden (conserva sus datos, fechas y partes) en vez de reescribirla encima.
   function _reabrir(c){
     var desc=String(c.datos.descripcion||'').trim(), nueva=$('asgDescripcion').value.trim();
-    var upd=Object.assign({ estado:'pendiente', vista:false, tecnicoPrincipal:_asgTec, job:_asgJob, descripcion: desc ? desc+'\n\nReapertura: '+nueva : nueva },
+    var upd=Object.assign({ estado:'pendiente', vista:false, tecnicoPrincipal:_asgTec, job:_asgJob, catJob:((curCliente&&curCliente.tipo==='mercadona'&&_asgJob==='Obras')?(_asgCatJob||'Climatización'):null), descripcion: desc ? desc+'\n\nReapertura: '+nueva : nueva },
       _marcaModificacion('Reabierta desde Asignar'));
     c.ref.update(upd).then(function(){
       showMsg('asgMsg','✓ Orden reabierta y asignada.','success');
@@ -1127,7 +1138,7 @@ function _asgCerrarFormulario(msg){
 }
 function _asgLimpiarFormulario(){
   $('asgPedido').value=''; $('asgCentro').value=''; $('asgTienda').value=''; $('asgDir').value=''; $('asgTel').value=''; $('asgKm').value=''; $('asgTr').value=''; $('asgDescripcion').value='';
-  _asgJob=''; _asgTec='';
+  _asgJob=''; _asgTec=''; _asgCatJob=''; _asgActualizarObrasTipo();
   document.querySelectorAll('#asgJobTgl button, #asgTecTgl button').forEach(function(b){b.classList.remove('active');});
 }
 
@@ -1193,7 +1204,7 @@ function _renderAsgTecGrupoBody(nom){
     html += '<div class="card" style="margin-bottom:8px;">'
       +'<div style="font-weight:700;font-size:.9rem;">'+escHtml(d.tienda)+'</div>'
       +(refs.length?'<div style="font-size:.78rem;color:var(--text2);">'+escHtml(refs.join(' · '))+'</div>':'')
-      +'<div style="font-size:.78rem;color:var(--text2);margin-top:2px;">'+escHtml(d.job)+' · '+estLabel+'</div>';
+      +'<div style="font-size:.78rem;color:var(--text2);margin-top:2px;">'+escHtml(d.job)+(d.catJob?' ('+escHtml(d.catJob)+')':'')+' · '+estLabel+'</div>';
     html += '<div style="margin-top:8px;"><label style="font-size:.75rem;color:var(--text2);font-weight:700;">Reasignar a:</label>'
       +'<select onchange="reasignarIncidencia(\''+d.id+'\',this.value)" style="width:100%;margin-top:4px;padding:6px;border-radius:var(--r-sm);border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:inherit;">'
       +'<option value="">-- mantener --</option>'

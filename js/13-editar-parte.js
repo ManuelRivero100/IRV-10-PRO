@@ -652,7 +652,7 @@ function _mostrarResumen(tipo,modo){
 
 function _renderAcum(codAcum){
   return Object.values(codAcum).length
-    ?Object.values(codAcum).map(function(c){var v=c.u==='km'?Math.round(c.v)+' km':c.u==='dieta'?''+Math.round(c.v):fmtH(c.v);return '<div class="acum-row"><span>'+c.rc+' &middot; '+c.rl+'</span><span style="font-weight:600;">'+v+'</span></div>';}).join('')
+    ?Object.values(codAcum).map(function(c){var v=_vCod(c);return '<div class="acum-row"><span>'+c.rc+' &middot; '+c.rl+'</span><span style="font-weight:600;">'+v+'</span></div>';}).join('')
     :'<div style="font-size:.82rem;color:var(--text3);">Sin datos.</div>';
 }
 
@@ -666,7 +666,11 @@ var _codConcepto = {
   'MB8728':'Despl. Nocturno','MB8725':'Despl. Nocturno',
   'MB8727':'Despl. Festivo','MB8724':'Despl. Festivo',
   'MF9352':'Kilometraje','MF9412':'Kilometraje','MA4841':'Kilometraje',
-  'MF9895':'½ Dieta','MF9896':'½ Dieta','MA4839':'½ Dieta'
+  'MF9895':'½ Dieta','MF9896':'½ Dieta','MA4839':'½ Dieta',
+  // Obras de conductos
+  'MD1477':'H. Normal','MD1478':'H. Extra','MA4956':'H. Nocturna','MA4957':'H. Festiva','MA4960':'Kilometraje','MA4958':'½ Dieta',
+  // conceptos extra de obras de conductos
+  'MA4959':'Dieta Compt','MD6380':'Medios Elev.','MKA1QJ':'Suplt Jornd'
 };
 function _renderAcumAgrupado(codAcum){
   // Agrupar por concepto
@@ -678,19 +682,20 @@ function _renderAcumAgrupado(codAcum){
   });
   // Orden fijo
   var orden=['Kilometraje','H. Normal','H. Extra','H. Nocturna','H. Festiva',
-             'Despl. Normal','Despl. Extra','Despl. Nocturno','Despl. Festivo','½ Dieta'];
+             'Despl. Normal','Despl. Extra','Despl. Nocturno','Despl. Festivo','½ Dieta',
+             'Dieta Compt','Medios Elev.','Suplt Jornd'];
   var html='';
   orden.forEach(function(k){
     if(!grupos[k])return;
     var c=grupos[k];
-    var v=c.u==='km'?Math.round(c.v)+' km':c.u==='dieta'?''+Math.round(c.v):fmtH(c.v);
+    var v=_vCod(c);
     html+='<div class="acum-row"><span>'+k+'</span><span style="font-weight:600;">'+v+'</span></div>';
   });
   // Cualquier otro que no esté en el orden
   Object.keys(grupos).forEach(function(k){
     if(orden.indexOf(k)>=0)return;
     var c=grupos[k];
-    var v=c.u==='km'?Math.round(c.v)+' km':c.u==='dieta'?''+Math.round(c.v):fmtH(c.v);
+    var v=_vCod(c);
     html+='<div class="acum-row"><span>'+k+'</span><span style="font-weight:600;">'+v+'</span></div>';
   });
   return html||'<div style="font-size:.82rem;color:var(--text3);">Sin datos.</div>';

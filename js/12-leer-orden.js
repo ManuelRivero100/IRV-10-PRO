@@ -250,7 +250,7 @@ function compartirOrden(){
   lines.push('');
   lines.push('CÓDIGOS ACUMULADOS');
   Object.values(o.codAcum).forEach(function(c){
-    var v=c.u==='km'?Math.round(c.v)+' km':c.u==='dieta'?''+Math.round(c.v):fmtH(c.v);
+    var v=_vCod(c);
     lines.push(c.rc+' · '+c.rl+': '+v);
   });
   if(Object.keys(o.matAcum).length){

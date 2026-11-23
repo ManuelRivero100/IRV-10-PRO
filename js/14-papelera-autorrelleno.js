@@ -113,7 +113,29 @@ function _fmtFechaHora(ms){
 
 function fmt(v){ var r=Math.round(v*100)/100; return Number.isInteger(r)?''+r:(''+r).replace(/0+$/,'').replace(/\.$/,''); }
 
-function gc(job,lab,rol){ if(!curCliente||curCliente.tipo!=='mercadona') return lab; var e=COD[jk(job)]&&COD[jk(job)][lab]; if(!e) return lab; if(e.r&&rol) return e.c[rol]||lab; return e.c||lab; }
+// Codigos de facturacion segun el tipo de trabajo. En Obras de Mercadona manda el boton Climatizacion / Conductos (_MS.catJob): el mismo que ya elegia los materiales ahora elige tambien la tabla de codigos.
+function _tablaCod(job){ var k=jk(job); if(k==='Obras' && typeof _MS!=='undefined' && _MS && _MS.catJob==='Conductos') return 'ObrasConductos'; return k; }
+function gc(job,lab,rol){ if(!curCliente||curCliente.tipo!=='mercadona') return lab; var t=_tablaCod(job); var e=COD[t]&&COD[t][lab]; if(!e) return lab; if(e.r&&rol) return e.c[rol]||lab; return e.c||lab; }
+
+// Conceptos EXTRA de Obras de conductos (botones de marcar en el parte; solo se ven con Mercadona > Obras > Conductos):
+//  - Dieta completa (MA4959) y Suplemento por cambio de jornada (MKA1QJ): si se marcan, salen multiplicados por el nº de tecnicos (unidad 'ud').
+//  - Medios de elevacion (MD6380): si se marca, sale solo el codigo y el concepto, sin cantidad (unidad 'sin').
+//  Si se marca la dieta completa NO se aplica ademas la media dieta automatica.
+var _CD_CONC=[
+  {id:'cdDietaComp',cod:'MA4959',lab:'Dieta Compt',mult:true},
+  {id:'cdElev',cod:'MD6380',lab:'Medios Elev.',mult:false},
+  {id:'cdSupl',cod:'MKA1QJ',lab:'Suplt Jornd',mult:true}
+];
+function _cdVisible(){ return !!(curCliente && curCliente.tipo==='mercadona' && curJob==='Obras' && typeof _MS!=='undefined' && _MS && _MS.catJob==='Conductos'); }
+function _cdActualizar(){
+  var v=_cdVisible(), b=$('obrasCondExtras'); if(b) b.style.display=v?'block':'none';
+  if(!v) _CD_CONC.forEach(function(c){ var e=$(c.id); if(e) e.checked=false; });
+}
+function _cdMarcados(){
+  if(!_cdVisible()) return [];
+  return _CD_CONC.filter(function(c){ var e=$(c.id); return !!(e && e.checked); });
+}
+function _vCod(c){ if(c.u==='km') return Math.round(c.v)+' km'; if(c.u==='dieta'||c.u==='ud') return ''+Math.round(c.v); if(c.u==='sin') return ''; return fmtH(c.v); }
 
 function histShow(ids){
   ['histOpts','secView','centrosView','incidenciasView','ordenView','parteView',
@@ -249,6 +271,11 @@ function _rellenarFormulario(datos){
     document.querySelectorAll('#obrasMatTipoTgl button').forEach(function(b){
       if(b.textContent.trim()===datos.catJob) setObrasMatTipo(datos.catJob,b);
     });
+  }
+  // Obras de conductos: botones de marcar (Dieta Compt, Medios Elev., Suplt Jornd) tal como se guardaron
+  if(datos.cdExtras && datos.cdExtras.length){
+    _cdActualizar();
+    datos.cdExtras.forEach(function(id){ var e=$(id); if(e) e.checked=true; });
   }
   if(datos.descripcion){
     var fd=$('fieldDescIncidencia'); var dd=$('descIncidencia');

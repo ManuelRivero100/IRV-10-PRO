@@ -515,7 +515,9 @@ function calcMin(ini,fin,td){
 var COD={
   'Conductos':{ 'H. Normal':{c:'MF9404',r:false},'H. Extra':{c:'MF9405',r:false},'H. Nocturna':{c:'MF9406',r:false},'H. Festiva':{c:'MF9407',r:false},'D. Normal':{c:'MK9OVB',r:false},'D. Extra':{c:'MB8723',r:false},'D. Nocturno':{c:'MB8725',r:false},'D. Festivo':{c:'MB8724',r:false},'Km':{c:'MF9412',r:false},'Dieta':{c:'MF9896',r:false} },
   'Climatizacion':{ 'H. Normal':{c:{Oficial:'MF9344',Peón:'MF9348'},r:true},'H. Extra':{c:{Oficial:'MF9345',Peón:'MF9349'},r:true},'H. Nocturna':{c:{Oficial:'MF9346',Peón:'MF9350'},r:true},'H. Festiva':{c:{Oficial:'MF9347',Peón:'MF9351'},r:true},'D. Normal':{c:'M71077',r:false},'D. Extra':{c:'MB8726',r:false},'D. Nocturno':{c:'MB8728',r:false},'D. Festivo':{c:'MB8727',r:false},'Km':{c:'MF9352',r:false},'Dieta':{c:'MF9895',r:false} },
-  'Obras':{ 'H. Normal':{c:'MA4836',r:false},'H. Extra':{c:'M71088',r:false},'H. Nocturna':{c:'MA4837',r:false},'H. Festiva':{c:'MA4838',r:false},'D. Normal':{c:'M71077',r:false},'D. Extra':{c:'MB8726',r:false},'D. Nocturno':{c:'MB8728',r:false},'D. Festivo':{c:'MB8727',r:false},'Km':{c:'MA4841',r:false},'Dieta':{c:'MA4839',r:false} }
+  'Obras':{ 'H. Normal':{c:'MA4836',r:false},'H. Extra':{c:'M71088',r:false},'H. Nocturna':{c:'MA4837',r:false},'H. Festiva':{c:'MA4838',r:false},'D. Normal':{c:'M71077',r:false},'D. Extra':{c:'MB8726',r:false},'D. Nocturno':{c:'MB8728',r:false},'D. Festivo':{c:'MB8727',r:false},'Km':{c:'MA4841',r:false},'Dieta':{c:'MA4839',r:false} },
+  // Obras de CONDUCTOS (Mercadona > Obras > boton "Conductos"): sus propios codigos de hora, kilometraje y media dieta; los desplazamientos son los mismos que Conductos.
+  'ObrasConductos':{ 'H. Normal':{c:'MD1477',r:false},'H. Extra':{c:'MD1478',r:false},'H. Nocturna':{c:'MA4956',r:false},'H. Festiva':{c:'MA4957',r:false},'D. Normal':{c:'MK9OVB',r:false},'D. Extra':{c:'MB8723',r:false},'D. Nocturno':{c:'MB8725',r:false},'D. Festivo':{c:'MB8724',r:false},'Km':{c:'MA4960',r:false},'Dieta':{c:'MA4958',r:false} }
 };
 
 var FN=['01-01','01-06','05-01','08-15','10-12','11-01','12-06','12-08','12-25'];
@@ -745,6 +747,7 @@ function setJob(v,btn){
     tgl.style.display='none';
     _MS.catJob=null;
   }
+  _cdActualizar();
   msRender('parteMatCard');
   // Mostrar/ocultar campo pedido vs actuación obras
   var esMercadona=curCliente&&curCliente.tipo==='mercadona';
@@ -764,6 +767,7 @@ function setObrasMatTipo(tipo,btn){
   _MS.catJob=tipo;
   document.querySelectorAll('#obrasMatTipoTgl button').forEach(function(b){ b.classList.remove('active'); });
   if(btn) btn.classList.add('active');
+  _cdActualizar();
   msRender('parteMatCard');
 }
 
@@ -812,7 +816,7 @@ function verOrden(enc){
     (p.r.codigos||parsearCodigos(p.r.detalle||'', p.r.roles||[])).forEach(function(c){ sumarCodigo(c.cod,c.lab,c.v,c.u); });
   });
 
-  function fmtVal(v,u){ if(u==='km') return Math.round(v)+' km'; if(u==='dieta') return ''+Math.round(v); return fmtH(v); }
+  function fmtVal(v,u){ if(u==='km') return Math.round(v)+' km'; if(u==='dieta'||u==='ud') return ''+Math.round(v); if(u==='sin') return ''; return fmtH(v); }
 
   var matAcum={};
   partes.forEach(function(p){

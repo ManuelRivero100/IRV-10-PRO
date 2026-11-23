@@ -563,7 +563,7 @@ function ejecutarAsgTec() {
   }
   // Los datos de la tienda salen de la AGENDA si la tienda está en ella (ver _asgConAgenda); la asignación solo aporta lo que la agenda no tiene.
   var dg = _asgConAgenda(d);
-  var datos = { centro:d.centro, tienda:dg.tienda, dir:dg.dir, tel:dg.tel, km:dg.km, tr:dg.tr, job:d.job, descripcion:d.descripcion };
+  var datos = { centro:d.centro, tienda:dg.tienda, dir:dg.dir, tel:dg.tel, km:dg.km, tr:dg.tr, job:d.job, catJob:d.catJob||null, descripcion:d.descripcion };
   _rellenarFormulario(datos);
   if (d.pedido) ocultarLectura();
 }

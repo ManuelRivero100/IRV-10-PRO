@@ -417,7 +417,7 @@ function generarCore(){
   var totMin=trI+(esNocturno?(1440-arr+lea):(lea-arr))+trO;
   var clienteIdActual=curCliente?curCliente.id:'mercadona';
   var sameCliente=same.filter(function(x){ return (x.clienteId||'mercadona')===clienteIdActual; });
-  var dietaYa=sameCliente.some(function(x){ return x.dieta; });
+  var dietaYa=sameCliente.some(function(x){ return x.dieta || (x.cdExtras && x.cdExtras.indexOf('cdDietaComp')>=0); });
   // La media dieta solo acumula horas de un tramo REALMENTE continuo: se suma un parte
   // anterior solo si el hueco hasta el siguiente (o hasta el actual) es de 1h o menos, O si
   // los dos partes están enlazados de verdad (Con enlace / Auto) — un enlace ya explica y
@@ -440,7 +440,9 @@ function generarCore(){
     _inicioTramo=tm(_prev.arr);
     _enlazadoConAnterior=(_prev.linkType==='Auto');
   }
-  var dieta=acum>=300&&!dietaYa;
+  var _cdSel=_cdMarcados();
+  var _cdDietaComp=_cdSel.some(function(c){ return c.id==='cdDietaComp'; });
+  var dieta=acum>=300&&!dietaYa&&!_cdDietaComp;   // con dieta completa marcada no se aplica ademas la media dieta automatica
   html+='<div style="height:1px;background:var(--border);margin:10px 0"></div>';
   var subtotalServicio=0;
   if(dieta){
@@ -451,6 +453,8 @@ function generarCore(){
     else { html+=cRow(dCod,'\u00bd Dieta',dVal); }
   }
   else { var info=dietaYa?'&#9989; Media dieta ya aplicada hoy':'&#9203; Acumulado: '+fmt(acum/60)+' h de 5 h (faltan '+fmt(Math.max(0,300-acum)/60)+' h)'; html+='<div style="font-size:.82rem;color:var(--text2);padding:7px 10px;background:var(--surface2);border-radius:var(--r-sm);border:1px solid var(--border2)">'+info+'</div>'; }
+  // Obras de conductos: conceptos marcados (Dieta Compt y Suplt Jornd por nº de tecnicos; Medios Elev. solo codigo y concepto)
+  _cdSel.forEach(function(c){ html+=cRow(c.cod,c.lab,c.mult?(w>1?'× '+w:'× 1'):''); });
   var durTotal=esNocturno?(1440-arr+lea):(lea-arr);
   var noms=wNames.filter(function(n){ return n&&n.trim(); });
 
@@ -550,12 +554,13 @@ function generarCore(){
     codigos.push({cod:gc(curJob,dL[k],''),lab:dA[k],v:(gD[k]/60)*w,u:'h'});
   });
   if(dieta) codigos.push({cod:gc(curJob,'Dieta',''),lab:'½ Dieta',v:w,u:'dieta'});
+  _cdSel.forEach(function(c){ codigos.push({cod:c.cod,lab:c.lab,v:c.mult?w:1,u:c.mult?'ud':'sin'}); });
 
   window.recTmp={
     fecha:fecha, pedido:pedidoVal, numParte:($('numParte').value||'').trim(), actObras:(esMercadona&&esObras)?pedidoVal:null,
     centro:$('centro').value, tienda:$('tienda').value,
     dir:$('dir').value, tel:$('tel').value, km:kmG, tr:trG,
-    job:curJob, catJob:_MS.catJob||null, roles:roles, detalle:html, fin:lea, trS:trO, totalMin:totMin, dieta:dieta,
+    job:curJob, catJob:_MS.catJob||null, cdExtras:_cdSel.map(function(c){ return c.id; }), roles:roles, detalle:html, fin:lea, trS:trO, totalMin:totMin, dieta:dieta,
     arr:$('arr').value, lea:$('lea').value, obs:'', linkType:curLink,
     kmDif:kmDG, trDif:trDG, horaEnlace:heG, tipoDia:td,
     enlaceDestinoCentro:(typeof _centroDestinoVal!=='undefined'&&_centroDestinoVal)?_centroDestinoVal:null,
@@ -756,6 +761,7 @@ function nuevo(){
   $('cardMatForm').style.display='none'; msInitSel([]);
   _MS.catJob=null;
   var omt=$('obrasMatTipoTgl'); if(omt) omt.style.display='none';
+  if(typeof _cdActualizar==='function') _cdActualizar();
   $('fecha').value=hoy(); onFechaChange(); renderWorkers();
   renderJobTgl();
   adaptarFormularioACliente();
