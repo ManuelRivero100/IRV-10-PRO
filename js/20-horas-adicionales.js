@@ -266,7 +266,9 @@ function horasGuardar(){
   var dieta=$('hDieta').checked;
   var todo=_horasGet(), id=horasId(nombre, fecha), ant=todo[id], ahora=Date.now();
   if(ant && ant.inicio===ini && ant.fin===fin && ant.lugar===lugar && !!ant.festivoManual===_horasFestivoManual && !!ant.dieta===dieta){
-    showMsg('hMsg','No hay cambios que guardar.','warn'); return;
+    _toast('Sin cambios: este día ya estaba guardado.');
+    _horasCerrarTrasGuardar();
+    return;
   }
   var notas=(ant && ant.notas) ? ant.notas.slice() : [];
   notas.push({ts:ahora, por:nombre, texto: ant ? 'Modificado' : 'Introducido'});
@@ -279,7 +281,16 @@ function horasGuardar(){
   _horasSet(todo);
   _horasSubir(id);
   _toast('Horas guardadas.');
+  _horasCerrarTrasGuardar();
+}
+// Tras guardar (o si el día ya estaba guardado y no hay cambios) el formulario SIEMPRE se cierra: se vuelve al inicio, el registro queda en el menú
+// y la pantalla recordada se actualiza al momento, para que al reabrir la app no salga el formulario viejo como si no se hubiera guardado nada.
+function _horasCerrarTrasGuardar(){
+  try { horasMostrar('menu'); } catch(e) { _fallo('_horasCerrarTrasGuardar menu')(e); }
+  _saltarAvisoParteSinGuardar=false;
   goTo('w-clientes');
+  var w=$('w-horas'); if(w && w.classList.contains('active')) goToRaw('w-clientes');
+  if(typeof _guardarPantalla==='function'){ try { _guardarPantalla(); } catch(e) { _fallo('_horasCerrarTrasGuardar pantalla')(e); } }
 }
 
 function _horasSubir(id){

@@ -561,7 +561,10 @@ function renderSearchResults(){
     }
     return '<div class="hist-item" data-enc="'+enc+'" data-idx="'+gi+'">'+
       '<div><div class="hi-title">'+dot+escHtml(g.tienda)+'</div>'+
-      '<div class="hi-sub">'+subTitle+' · '+g.partes.length+' parte'+(g.partes.length===1?'':'s')+'</div>'+badge+'</div>'+
+      // La orden y el tipo de trabajo en una línea y la cantidad de partes debajo, en la suya: en una sola línea, el plural («partes») se partía de su número al no caber.
+      '<div class="hi-sub">'+subTitle+'</div>'+
+      '<div class="hi-sub">'+g.partes.length+' parte'+(g.partes.length===1?'':'s')+'</div>'+
+      '<div style="margin-top:4px;">'+badge+'</div></div>'+
       '<div class="hi-date">'+fr+'</div></div>';
   }).join('');
   el.style.display='block';

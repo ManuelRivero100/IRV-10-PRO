@@ -1065,6 +1065,7 @@ function guardarAsignacion() {
       _asgJob=''; _asgTec='';
       document.querySelectorAll('#asgJobTgl button, #asgTecTgl button').forEach(function(b){b.classList.remove('active');});
       renderAsgLista();
+      _asgCerrarFormulario('✓ Incidencia asignada.'+(_irvGenerado?' N'+String.fromCharCode(186)+' '+pedido+'.':''));
     }).catch(function(){ showMsg('asgMsg','Error al guardar.','error'); });
   }
 
@@ -1077,6 +1078,7 @@ function guardarAsignacion() {
       showMsg('asgMsg','✓ Orden reabierta y asignada.','success');
       _asgLimpiarFormulario();
       renderAsgLista();
+      _asgCerrarFormulario('✓ Orden reabierta y asignada.');
     }).catch(function(){ showMsg('asgMsg','Error al guardar.','error'); });
   }
 
@@ -1113,6 +1115,15 @@ function respAsgExiste(reabrir){
   if (reabrir) { if (f) f(); return; }
   _asgLimpiarFormulario();
   showMsg('asgMsg','Asignación descartada. No se ha guardado nada.','success');
+}
+// Tras asignar, el formulario se cierra y se oculta (queda solo el boton "Crear asignacion") y se avisa con un mensaje; para otra asignacion se vuelve a abrir.
+function _asgCerrarFormulario(msg){
+  var c=$('cardCrearAsg'); if(c) c.style.display='none';
+  var b=document.querySelector('#w-asignar > button[onclick*="cardCrearAsg"]');
+  if(b){ b.style.background=''; b.style.borderColor=''; b.style.color=''; }
+  var m=$('asgMsg'); if(m) m.className='msg';
+  if(msg && typeof _toast==='function') _toast(msg);
+  window.scrollTo(0,0);
 }
 function _asgLimpiarFormulario(){
   $('asgPedido').value=''; $('asgCentro').value=''; $('asgTienda').value=''; $('asgDir').value=''; $('asgTel').value=''; $('asgKm').value=''; $('asgTr').value=''; $('asgDescripcion').value='';
