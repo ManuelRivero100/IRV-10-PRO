@@ -269,7 +269,8 @@ function generarCore(){
     kmT=kOI+kOV; trI=tOI; trO=tOV; heG=lea+tOV; kmG=kOI; trG=tOI;
     var _otroDesde=$('otroPartidaDesde')?$('otroPartidaDesde').value.trim():'';
     var _otroHacia=$('otroLlegadaHacia')?$('otroLlegadaHacia').value.trim():'';
-    if(_otroDesde||_otroHacia) _notaEnlace='Trayectoria: '+(_otroDesde?'partida desde '+_otroDesde:'')+(_otroDesde&&_otroHacia?' · ':'')+(_otroHacia?'llegada hacia '+_otroHacia:'');
+    // Si sale de la nave y vuelve a la nave (todo "Taller"), es un parte normal: no se anota trayectoria.
+    if((_otroDesde||_otroHacia) && !(_otroHaciaEsTaller(_otroDesde) && _otroHaciaEsTaller(_otroHacia))) _notaEnlace='Trayectoria: '+(_otroDesde?'partida desde '+_otroDesde:'')+(_otroDesde&&_otroHacia?' · ':'')+(_otroHacia?'llegada hacia '+_otroHacia:'');
   } else if(curLink==='No'){
     if(!$('km').value||!$('tr').value){ showMsg('msgForm','Indica km y desplazamiento.','error'); return; }
     var kv=+$('km').value; var tv=rQ(+$('tr').value);
@@ -278,7 +279,15 @@ function generarCore(){
     // Los 4 campos ya se comprueban arriba en _validarCamposParte(), con mensaje específico
     // y foco en cada uno — aquí ya no hace falta repetir la comprobación.
     var ke=+$('kmE').value,ks=+$('kmS').value,te=rQ(+$('trE').value),ts=+$('trS').value;
-    if(ks>ke){ kmDG=ks-ke; trDG=ts>te?Math.round(ts-te):0; kmT=ke*2; trI=te; trO=te; }
+    // La salida hacia la otra visita se COMPARA con el desplazamiento guardado DESDE LA NAVE a este centro (agenda), no con la entrada: si se sale de
+    // otro lugar (un hotel...) la entrada es corta (p. ej. 3 km) y no es la referencia; con ella casi todo el traslado se pasaba al parte siguiente.
+    // Desde la nave la entrada ES ese desplazamiento guardado, asi que ahi el calculo no cambia. Sin dato en la agenda, se usa la entrada como siempre.
+    var kr=ke, tr0=te;
+    if(curOrigen==='otro'){
+      var _agRef=_agendaNaveDelCentro();
+      if(_agRef && +_agRef.km>0){ kr=+_agRef.km; tr0=rQ(+_agRef.tr); }
+    }
+    if(ks>kr){ kmDG=ks-kr; trDG=ts>tr0?Math.round(ts-tr0):0; kmT=ke+kr; trI=te; trO=tr0; }
     else { kmT=ke+ks; trI=te; trO=rQ(ts); }
     heG=lea+ts; kmG=ke; trG=te;
     var _enlaceDestino=$('enlaceDestino')?$('enlaceDestino').value.trim():'';
@@ -302,7 +311,7 @@ function generarCore(){
     // "Otro punto" con enlace: se anota de donde sale (enlace manual) o hacia donde llega (enlace automatico) junto al texto del enlace
     _otroDesde=(curLink==='Si' && $('otroPartidaDesde'))?$('otroPartidaDesde').value.trim():'';
     _otroHacia=(curLink==='Auto' && $('otroLlegadaHacia'))?$('otroLlegadaHacia').value.trim():'';
-    _notaEnlace=[(_otroDesde?'Partida desde '+_otroDesde:''), _notaEnlace, (_otroHacia?'Llegada hacia '+_otroHacia:'')].filter(Boolean).join(' '+String.fromCharCode(183)+' ');
+    _notaEnlace=[((_otroDesde && !_otroHaciaEsTaller(_otroDesde))?'Partida desde '+_otroDesde:''), _notaEnlace, (_otroHacia?'Llegada hacia '+_otroHacia:'')].filter(Boolean).join(' '+String.fromCharCode(183)+' ');
   }
   var kmTBase=kmT;
   var _nCoches=Math.max(1,+$('ncoches').value||1);

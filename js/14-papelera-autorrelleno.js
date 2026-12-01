@@ -313,7 +313,9 @@ function _autoNumParte0000(pedido, centro){
 // escribió a mano en un parte anterior. Si el centro no está en la Agenda, o le falta algún dato, queda lo que traían los datos.
 function _datosCentroDeAgenda(datos, clienteId, centro){
   var ag=centro?agendaBuscar(clienteId||'mercadona', centro):null;
-  if(ag){ if(ag.tienda) datos.tienda=ag.tienda; if(ag.dir) datos.dir=ag.dir; if(ag.tel) datos.tel=ag.tel; }
+  if(ag){ if(ag.tienda) datos.tienda=ag.tienda; if(ag.dir) datos.dir=ag.dir; if(ag.tel) datos.tel=ag.tel;
+    // Km y desplazamiento: los de la AGENDA (desde la nave). Los del parte anterior no valen: si fue "Otro punto" son los del hotel u otro lugar.
+    if(ag.km!=null && ag.km!=='' && ag.tr!=null && ag.tr!==''){ datos.km=ag.km; datos.tr=ag.tr; } }
   return datos;
 }
 function rellenarDatos(idx, soloOrdenActiva){
@@ -324,7 +326,7 @@ function rellenarDatos(idx, soloOrdenActiva){
   mismaOrden.sort(function(a,b){ return (a.fecha||'').localeCompare(b.fecha||''); });
   var ultimo=mismaOrden[mismaOrden.length-1]||r;
   _rellenarFormulario(_datosCentroDeAgenda({
-    centro:r.centro, tienda:r.tienda, dir:r.dir, tel:r.tel, km:r.km, tr:r.tr,
+    centro:r.centro, tienda:r.tienda, dir:r.dir, tel:r.tel, km:(r.origen==='otro'?'':r.km), tr:(r.origen==='otro'?'':r.tr),
     job: soloOrdenActiva?r.job:null,
     catJob: soloOrdenActiva?r.catJob:null,
     descripcion: ultimo.descIncidencia||ultimo.averiaReportada||''

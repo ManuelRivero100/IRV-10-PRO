@@ -103,6 +103,11 @@ function horasMostrar(v){
     $('hFecha').value=hoy();
     $('hFecha').max=hoy();
     horasCargarDia();
+    // El lugar se sugiere con los partes que tiene este movil. Si el parte del dia llega justo ahora (se acaba de sincronizar), la sugerencia salia vacia y
+    // no se volvia a calcular: se piden los partes del tecnico al abrir y, al llegar, se recalcula la sugerencia SOLO si el formulario sigue sin tocar.
+    if(!_horasEsAdmin() && window._sesion && typeof _sincronizarPartesDesdeFirestore==='function'){
+      try { _sincronizarPartesDesdeFirestore(window._sesion.nombre, function(){ horasRefrescarDia(); }); } catch(e) { _fallo('horasMostrar partes')(e); }
+    }
   }
   if(v==='hist'){
     _horasHistSel={mes:null, sem:null};
@@ -317,6 +322,14 @@ function horasReintentar(){
   Object.keys(t).forEach(function(id){ if(t[id]._pendienteSync) _horasSubir(id); });
 }
 window.addEventListener('online', horasReintentar);
+// Si el registro de hoy se abrio sin conexion (la sugerencia del lugar salia vacia), al volver internet se piden los partes y se recalcula, si no se ha tocado.
+window.addEventListener('online', function(){
+  try {
+    var w=$('w-horas');
+    if(w && w.classList.contains('active') && _horasVista==='hoy' && window._sesion && !_horasEsAdmin() && typeof _sincronizarPartesDesdeFirestore==='function')
+      _sincronizarPartesDesdeFirestore(window._sesion.nombre, function(){ horasRefrescarDia(); });
+  } catch(e) { _fallo('horas online partes')(e); }
+});
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') horasReintentar(); });
 
 // ===== Aviso dentro de la app: falta el registro de horas de hoy =====

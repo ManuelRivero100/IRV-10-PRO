@@ -84,7 +84,11 @@ function setOrigen(v,btn){
   document.querySelectorAll('#origTgl button').forEach(function(b){ b.classList.remove('active'); });
   if(btn) btn.classList.add('active');
   _aplicarTrayecto();
-  if(v==='otro'){ var _hh=$('otroLlegadaHacia'); if(_hh && !_hh.value.trim() && _editIdx===null) _hh.value='Taller'; _actualizarVueltaTaller(); }
+  if(v==='otro'){
+    var _hh=$('otroLlegadaHacia'); if(_hh && !_hh.value.trim() && _editIdx===null) _hh.value='Taller';
+    var _dd=$('otroPartidaDesde'); if(_dd && !_dd.value.trim() && _editIdx===null) _dd.value='Taller'; // la ida sale igual que la vuelta: de la nave, hasta que se cambie el texto
+    _actualizarVueltaTaller();
+  }
 }
 // ===== "Otro punto" con enlace entre tiendas y regreso al "Taller" =====
 // Con "Otro punto" ya NO desaparece el enlace entre tiendas: se puede elegir Sin enlace / Con enlace, y el enlace automatico (parte anterior del dia
@@ -108,24 +112,36 @@ function _aplicarTrayecto(){
   d('otroVueltaBox', otro && L==='No');
   _actualizarVueltaTaller();
 }
+// Km y minutos de este centro DESDE/HACIA LA NAVE, tal como estan guardados en la Agenda (null si la tienda no esta o no tiene dato).
+function _agendaNaveDelCentro(){
+  var centro=($('centro').value||'').trim();
+  var ag=centro?agendaBuscar(curCliente?curCliente.id:'mercadona',centro):null;
+  return (ag && ag.km!=null && ag.km!=='' && ag.tr!=null && ag.tr!=='') ? ag : null;
+}
+// Pone un valor de la nave en un campo y lo bloquea; _taller marca que lo puso la app (al cambiar el texto se vacia y se desbloquea).
+function _fijarDeNave(el, v){
+  if(String(el.value)!==String(v)) el.value=v;
+  el._taller=true; el.readOnly=true; el.style.background='var(--surface2)'; el.style.color='var(--text2)';
+}
 function _actualizarVueltaTaller(){
   var kmV=$('kmOtroVuelta'), trV=$('trOtroVuelta'), kmA=$('kmA'), trA=$('trA'), hacia=$('otroLlegadaHacia');
+  var kmI=$('kmOtroIda'), trI=$('trOtroIda'), desde=$('otroPartidaDesde');
   if(!kmV||!trV||!kmA||!trA||!hacia) return;
   if(window._modoSimulacion) return; // el comparador de calculo (app nueva) recalcula con los datos guardados: no se autorrellena nada
   var soltar=function(el){ if(el._taller){ el.value=''; el._taller=false; el.readOnly=false; el.style.background=''; el.style.color=''; } };
+  var ag=_agendaNaveDelCentro();
+  // IDA ("Sin enlace"): misma regla que la vuelta. Con "Partida desde" = Taller (o Nave) salen los km y minutos de la nave, bloqueados; si se borra o se cambia
+  // ese texto se vacian, se desbloquean y se escribe lo que haga falta. Sin tocar nada es como un parte normal: sale de la nave y vuelve a la nave.
+  if(kmI && trI && desde){
+    if(curOrigen==='otro' && curLink==='No' && _editIdx===null && ag && _otroHaciaEsTaller(desde.value)){ _fijarDeNave(kmI,ag.km); _fijarDeNave(trI,ag.tr); }
+    else { soltar(kmI); soltar(trI); }
+  }
   var aplica=(curOrigen==='otro' && (curLink==='No' || curLink==='Auto') && _editIdx===null);
   if(!aplica){ [kmV,trV,kmA,trA].forEach(soltar); return; }
   var par=(curLink==='Auto')?[kmA,trA]:[kmV,trV], otroPar=(curLink==='Auto')?[kmV,trV]:[kmA,trA];
   soltar(otroPar[0]); soltar(otroPar[1]);
-  var centro=($('centro').value||'').trim();
-  var ag=centro?agendaBuscar(curCliente?curCliente.id:'mercadona',centro):null;
-  var conocida=!!(ag && ag.km!=null && ag.km!=='' && ag.tr!=null && ag.tr!=='');
-  if(_otroHaciaEsTaller(hacia.value) && conocida){
-    [[par[0],ag.km],[par[1],ag.tr]].forEach(function(p){
-      var el=p[0]; if(String(el.value)!==String(p[1])) el.value=p[1];
-      el._taller=true; el.readOnly=true; el.style.background='var(--surface2)'; el.style.color='var(--text2)';
-    });
-  } else { soltar(par[0]); soltar(par[1]); }
+  if(_otroHaciaEsTaller(hacia.value) && ag){ _fijarDeNave(par[0],ag.km); _fijarDeNave(par[1],ag.tr); }
+  else { soltar(par[0]); soltar(par[1]); }
 }
 setInterval(function(){ try{ if(curOrigen==='otro') _actualizarVueltaTaller(); }catch(e){} }, 700);
 
