@@ -163,7 +163,6 @@ function _validarCamposParte(){
   if(!$('numParte').value.trim()){ _avisoFalta('numParte','Falta: Nº parte.'); return false; }
   if(!$('tienda').value.trim()){ _avisoFalta('tienda','Falta: Tienda.'); return false; }
   if(!$('dir').value.trim()){ _avisoFalta('dir','Falta: Dirección.'); return false; }
-  if(!$('tel').value.trim()){ _avisoFalta('tel','Falta: Teléfono.'); return false; }
   // Los campos de enlace manual solo son obligatorios con "Con enlace" — con "Sin enlace"
   // o enlace automático ni siquiera se muestran.
   if(curLink==='Si'&&!($('kmE')&&$('kmE').value.trim())){ _avisoFalta('kmE','Falta: Km entrada.'); return false; }

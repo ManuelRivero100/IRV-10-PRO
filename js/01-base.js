@@ -170,6 +170,9 @@ function goTo(id){
   if(id==='w-form'&&!_keepForm){ mostrarDlgInicioOrden(); } if(id==='w-form') setTimeout(function(){ if($('pedido')&&$('pedido').value.length>2) ocultarLectura(); },100);
   _keepForm=false;
   if(id==='w-hist'){
+    // Al entrar en el historial se parte siempre de las opciones: si no, la lista, la orden o el parte que se dejaron abiertos
+    // la vez anterior se quedaban con lo que se pintó entonces (sin el parte recién guardado, o con el parte antes de editarlo)
+    histShow(['histOpts']);
     // Al entrar en el historial la búsqueda empieza vacía: si no, el texto de la visita anterior seguía recortando listas y contadores
     if($('busca')) $('busca').value=''; if($('buscaF')) $('buscaF').value='';
     refreshCounts(); renderHistTecBtns(); renderSearchResults();

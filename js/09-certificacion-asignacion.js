@@ -170,6 +170,14 @@ function _actualizarIncidenciaPorOrden(pedido,centro,estado,datosParte){
       });
   }).then(function(){ _limpiarIncidenciaPendientePorPedido(pedido,centro); })
     .catch(function(){ _marcarIncidenciaPendientePorPedido(pedido,centro); });
+  // El estado de la orden en este móvil (el que usa el historial) se anota ya, con o sin internet, sea cual sea el estado:
+  // antes solo se anotaba al cerrar, y una orden asignada (guardada como «pendiente») que seguía abierta no salía ni en
+  // «En ejecución» ni en «Finalizados» hasta volver a sincronizar al iniciar sesión.
+  try {
+    var estados = JSON.parse(localStorage.getItem('pm_incidencias_estados')||'{}');
+    estados[(pedido||'')+'||'+(centro||'')] = estado;
+    localStorage.setItem('pm_incidencias_estados', JSON.stringify(estados));
+  } catch(e) { _fallo('_actualizarIncidenciaPorOrden')(e); }
   if(estado==='terminado'){
     _db.collection('partes').where('pedido','==',pedido).where('centro','==',centro).get().then(function(snap){
       return Promise.all(snap.docs.map(function(doc){ return doc.ref.update({estado:'terminado', fechaModificacion:Date.now(), ultimaModificacionRazon:'Cierre de incidencia (sincronizado)'}); }));
@@ -177,11 +185,6 @@ function _actualizarIncidenciaPorOrden(pedido,centro,estado,datosParte){
     var h=getH();
     h.forEach(function(r){ if(r.pedido===pedido && r.centro===centro) r.estado='terminado'; });
     setH(h);
-    try {
-      var estados = JSON.parse(localStorage.getItem('pm_incidencias_estados')||'{}');
-      estados[(pedido||'')+'||'+(centro||'')] = 'terminado';
-      localStorage.setItem('pm_incidencias_estados', JSON.stringify(estados));
-    } catch(e) { _fallo('_actualizarIncidenciaPorOrden')(e); }
   }
 }
 function renderAsgTecnico() {

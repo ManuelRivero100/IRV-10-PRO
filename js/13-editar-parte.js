@@ -261,6 +261,16 @@ function verParte(idx){
     '</div>'+matHTML;
 }
 
+// Tras guardar una edición se vuelve al parte ya editado, con la orden repintada con los datos nuevos (antes se iba al menú y
+// el historial enseñaba el parte tal como estaba antes de editar). "Atrás" desde el parte lleva a esa orden.
+function _volverAlParteEditado(r,idx){
+  goTo('w-hist');
+  _ordenDesde='';
+  histShow(['ordenView']);
+  verOrden(encodeURIComponent(r.pedido)+'||'+encodeURIComponent(r.centro));
+  verParte(idx);
+}
+
 // ===== EDITAR PARTE (V17) =====
 
 function verResumenCentro(){
@@ -602,6 +612,7 @@ function _finalizarGuardado(estado){
       return;
     }
     // Editando un parte existente: se sustituye siempre por completo, cambie lo que cambie
+    var _idxEditado=_editIdx;
     h[_editIdx]=r; setH(h);
     // Si cambió fecha/pedido/centro, el ID del documento en Firestore también cambia —
     // borrar el documento viejo primero para no dejar un huérfano duplicado
@@ -617,7 +628,7 @@ function _finalizarGuardado(estado){
     _subirParteAFirestore(r,'Parte editado');
     showMsg('msgRes','Parte actualizado.','success');
     $('gbtn').textContent='\u2713 Guardado'; $('gbtn').disabled=true; $('gbtn').style.opacity='.6';
-    setTimeout(function(){ goTo('w-menu'); },1200);
+    setTimeout(function(){ _volverAlParteEditado(r,_idxEditado); },1200);
     return;
   }
   // Verificar si coincide con un parte existente (solo para partes nuevos, no edición)

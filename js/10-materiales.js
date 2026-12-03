@@ -206,12 +206,14 @@ function msAcGlobalSel(nom){
   var box=$('msAcGlobalBox');if(box){box.style.display='none';box.innerHTML='';}
   msRenderExtras();
 }
-// Admin en rol de técnico, o un técnico con el permiso individual activado, puede
+// Un admin (con el rol que sea), o un técnico con el permiso individual activado, puede
 // introducir un material que no existe todavía en el catálogo — queda pendiente de
 // clasificar (flotante) hasta que un admin lo asigne a una sección/subsección.
 function _puedeMaterialFlotante(){
   var s = window._sesion;
-  if (!s || s.rol !== 'tecnico') return false;
+  if (!s) return false;
+  if (s.rol === 'admin') return true; // el administrador siempre puede, también al hacer un parte con su rol de admin
+  if (s.rol !== 'tecnico') return false;
   if (s.multiRol) return true; // admin actuando como técnico
   var t = getTecnicos().find(function(x){ return x.nombre.toLowerCase() === s.nombre.toLowerCase(); });
   return !!(t && t.matFlotante);

@@ -328,6 +328,11 @@ function leer(){
   // sin número), se prefiere esa sobre la de arriba.
   var dirCompleta=cap(/Informaci[oó]n del centro:[\s\S]*?Direcci[oó]n:\s*([^\n]+(?:\n(?!\s*[A-ZÁÉÍÓÚÑ][a-záéíóúñ° ]*:)[^\n]+)*)/i,t);
   if(dirCompleta) dir = dirCompleta.replace(/\s*\n\s*/g,' ').trim();
+  // Formato en tabla (PDF nuevo de Mercadona): los datos van en una fila separada por tabuladores
+  // (pedido, centro, denominación, dirección, ...) y las palabras "Denominación"/"Dirección" solo
+  // aparecen en la fila de cabeceras de arriba. Si esa fila existe, manda sobre lo leído por etiquetas.
+  var fila=t.match(/(?:^|\t)(\d{6,})\t(\d{3,5})\t([^\t\n]+)\t([^\t\n]*)\t/m);
+  if(fila){ pedido=fila[1]; centro=fila[2]; denom=fila[3]; dir=fila[4].trim(); }
   var jobKeysParte=(curCliente&&curCliente.jobs&&curCliente.jobs.length)?curCliente.jobs:['Climatización','Conductos','Obras'];
   var job=null;
   var clasifParte=cap(/Clasificaci[oó]n[:\s]+([^\n]+)/i,t);
@@ -387,6 +392,7 @@ function leer(){
   // usa leerAsg() para este mismo dato), para no arrastrar bloques posteriores como
   // "COMENTARIOS Y OBSERVACIONES" cuando el texto pegado no trae "MATERIALES"/"Partes IRV".
   var averiaTop=cap(/DESCRIPCI[OÓ]N\s*\n?([^\n]+(?:\n(?!\s*[A-ZÁÉÍÓÚÑ ]{4,}[:\n])[^\n]+)*)/,t);
+  if(!averiaTop) averiaTop=cap(/Descripci[oó]n:\s*([^\n]+)/,t); // formato en tabla: "Descripción: ..." en minúsculas
   var causaVal=cap(/Causa:\s*([^\n]+)/i,t);
   // Se completa con Clasificación (ya extraída más arriba para detectar el tipo de trabajo) y
   // Causa, en el mismo orden en que aparecen en el PDF de Mercadona, para que la avería

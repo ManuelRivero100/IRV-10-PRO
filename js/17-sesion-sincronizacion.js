@@ -885,6 +885,11 @@ function leerAsg(){
   var tel=cap(/TEL[EÉ]FONO[^:]*[:\s]+(\+?\d[\d\s\-]{6,})/i,t);
   var dir=cap(/DIRECCI[OÓ]N[:\s]+([\s\S]+?)(?=\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ° ]+:|\n|$)/i,t);
   if(dir) dir = dir.replace(/\s+Persona\s+de\s*$/i,'').trim();
+  // Formato en tabla (PDF nuevo de Mercadona): los datos van en una fila separada por tabuladores
+  // (pedido, centro, denominación, dirección, ...) y las palabras "Denominación"/"Dirección" solo
+  // aparecen en la fila de cabeceras de arriba. Si esa fila existe, manda sobre lo leído por etiquetas.
+  var fila=t.match(/(?:^|\t)(\d{6,})\t(\d{3,5})\t([^\t\n]+)\t([^\t\n]*)\t/m);
+  if(fila){ pedido=fila[1]; centro=fila[2]; denom=fila[3]; dir=fila[4].trim(); }
   var jobKeys=['Climatización','Conductos','Obras'];
   var job=null;
   var clasif=cap(/Clasificaci[oó]n[:\s]+([^\n]+)/i,t);
@@ -895,6 +900,7 @@ function leerAsg(){
     for(var jk=0;jk<jobKeys.length;jk++){ if(t.toLowerCase().indexOf(jobKeys[jk].toLowerCase())>=0){ job=jobKeys[jk]; break; } }
   }
   var desc=cap(/DESCRIPCI[OÓ]N\s*\n?([^\n]+(?:\n(?!\s*[A-ZÁÉÍÓÚÑ ]{4,}[:\n])[^\n]+)*)/,t);
+  if(!desc) desc=cap(/Descripci[oó]n:\s*([^\n]+)/,t); // formato en tabla: "Descripción: ..." en minúsculas
   var n=0;
   if(pedido){ $('asgPedido').value=pedido.trim(); n++; }
   if(centro){ $('asgCentro').value=centro.trim(); n++; buscarKmAsg(centro.trim()); }
@@ -1027,7 +1033,6 @@ function guardarAsignacion() {
   var pedido=$('asgPedido').value.trim();
   if (!tienda) { showMsg('asgMsg','Falta: Tienda.','error'); _irAlCampo('asgTienda'); return; }
   if (!dir) { showMsg('asgMsg','Falta: Dirección.','error'); _irAlCampo('asgDir'); return; }
-  if (!tel) { showMsg('asgMsg','Falta: Teléfono.','error'); _irAlCampo('asgTel'); return; }
   if (!_asgJob) { showMsg('asgMsg','Falta: Tipo de trabajo (toca uno de los botones).','error'); _irAlCampo('asgJobTgl'); return; }
   if (!_asgTec) { showMsg('asgMsg','Falta: Técnico principal (toca uno de los botones).','error'); _irAlCampo('asgTecTgl'); return; }
   if (!$('asgDescripcion').value.trim()) { showMsg('asgMsg','Falta: Descripción de lo que hay que hacer.','error'); _irAlCampo('asgDescripcion'); return; }
