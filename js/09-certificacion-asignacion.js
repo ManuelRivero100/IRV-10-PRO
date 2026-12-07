@@ -128,6 +128,10 @@ function reabrirIncidenciaActual(){
 }
 function _actualizarIncidenciaPorOrden(pedido,centro,estado,datosParte){
   if(typeof _db === 'undefined' || !_db || !pedido) return;
+  // El parte se marca «incidencia pendiente» ANTES de avisar a la incidencia, y la marca solo se quita cuando el servidor lo confirma
+  // (_limpiarIncidenciaPendientePorPedido, más abajo): igual que _pendienteSync con el parte. Antes solo se marcaba si el aviso daba error, y
+  // sin internet puede quedarse esperando sin dar error: si la app se cierra antes de que vuelva la red, el aviso se perdía sin dejar rastro.
+  _marcarIncidenciaPendientePorPedido(pedido,centro);
   var _clienteIdInc = (datosParte && datosParte.clienteId) || 'mercadona';
   var _refInc = _db.collection('incidencias').doc(incidenciaId(centro,pedido));
   var _razonMod = estado==='terminado' ? 'Parte generado (cerrada)' : 'Parte generado (sigue abierta)';

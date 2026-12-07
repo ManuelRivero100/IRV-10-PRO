@@ -335,8 +335,15 @@ function _asgTecHtml(inc, rech, tar){
   });
   return html + _tarAvisosTecnicoHtml({ forEach:function(f){ tar.forEach(function(d){ f({ id:d.id, data:function(){ return d; } }); }); } });
 }
+// Una asignación ya ejecutada en este móvil, cuyo aviso a la incidencia aún no ha confirmado el servidor (su parte lleva la marca
+// _pendienteIncidencia), no debe seguir saliendo como «sin ejecutar»; al confirmarse el aviso la marca se quita y manda el servidor.
+function _asgYaEjecutadaAqui(d){
+  try { return getH().some(function(r){ return r._pendienteIncidencia && r.pedido===d.pedido && r.centro===d.centro; }); }
+  catch(e){ _fallo('_asgYaEjecutadaAqui')(e); return false; }
+}
 function _asgTecRender(miNombre, sec, el){
   function pintar(inc, rech, tar, copia){
+    inc = inc.filter(function(d){ return !_asgYaEjecutadaAqui(d); });
     var html = _asgTecHtml(inc, rech, tar);
     if (!html) { sec.style.display = 'none'; el.innerHTML = ''; return; }
     el.innerHTML = (copia ? _asgTecAvisoSinConexion(miNombre) : '') + html; sec.style.display = 'block';

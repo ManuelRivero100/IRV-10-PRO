@@ -15,7 +15,7 @@ function _limpiarDatosLocalesCompartidos(){
   // conserva — nunca se pierde trabajo real por una limpieza de sincronización
   try {
     var h = JSON.parse(localStorage.getItem('pm_v4')||'[]');
-    var pendientes = h.filter(function(r){ return r._pendienteSync; });
+    var pendientes = h.filter(function(r){ return r._pendienteSync || r._pendienteIncidencia; }); // también los que aún deben avisar a su incidencia
     localStorage.setItem('pm_v4', JSON.stringify(pendientes));
   } catch(e) { _fallo('_limpiarDatosLocalesCompartidos')(e); /* si algo falla leyendo, no tocar pm_v4 por seguridad */ }
   localStorage.removeItem('pm_registro_global');
@@ -824,7 +824,9 @@ function _sincronizarPartesDesdeFirestoreBase(soloTecnico, callback) {
       if (idx >= 0) {
         // Siempre actualizar el estado desde Firestore (puede cambiar al reabrir sin actualizar fechaModificacion)
         if (d.estado && d.estado !== h[idx].estado) { h[idx].estado = d.estado; }
-        if ((d.fechaModificacion||0) > (h[idx]._fm||0)) { d._fm = d.fechaModificacion; h[idx] = d; }
+        // Al sustituir el parte local por el del servidor se conserva la marca de «incidencia pendiente»: es solo del móvil y, sin ella, el aviso
+        // a la incidencia que aún no ha confirmado el servidor se olvidaba y nunca se reintentaba.
+        if ((d.fechaModificacion||0) > (h[idx]._fm||0)) { d._fm = d.fechaModificacion; if (h[idx]._pendienteIncidencia) d._pendienteIncidencia = true; h[idx] = d; }
       } else {
         d._fm = d.fechaModificacion;
         h.push(d); nuevos++;
