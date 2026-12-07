@@ -58,8 +58,9 @@ function _sincronizarAgendaDesdeFirestore(){
     // La respuesta trae SIEMPRE la colección completa, así que cualquier clave local que ya
     // no esté ahí fue borrada de verdad en Firestore (no una tienda real que falló al leer) —
     // se borra también en local para que un borrado se refleje en todos los dispositivos.
+    // (Salvo las tiendas nuevas que este móvil aún no ha podido enviar: esas siguen en el móvil hasta que lleguen.)
     Object.keys(a).forEach(function(k){
-      if(!clavesReales[k]){ delete a[k]; cambiado=true; }
+      if(!clavesReales[k] && !_outboxHay('agenda',k)){ delete a[k]; cambiado=true; }
     });
     if(cambiado) setAgenda(a);
     // Actualizar el badge también aquí, por si esta sincronización termina después de que
@@ -73,6 +74,10 @@ function _sincronizarMaterialesFlotantesDesdeFirestore(){
   _db.collection('materialesFlotantes').get().then(function(snap){
     var lista=[];
     snap.forEach(function(doc){ lista.push(Object.assign({id:doc.id}, doc.data())); });
+    // Los materiales nuevos que este móvil aún no ha podido enviar se conservan hasta que lleguen.
+    _outboxLeer().forEach(function(x){
+      if(x.tipo==='matFlotante' && !lista.some(function(m){ return m.id===x.datos.id; })) lista.push(Object.assign({id:x.datos.id}, x.datos.doc));
+    });
     setMaterialesFlotantes(lista);
     if(typeof catActualizarBadge==='function') catActualizarBadge();
   }).catch(_fallo('_sincronizarMaterialesFlotantesDesdeFirestore materialesFlotantes.get'));

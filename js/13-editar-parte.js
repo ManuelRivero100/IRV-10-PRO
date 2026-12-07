@@ -490,6 +490,7 @@ function _subirParteAFirestore(parte, razon){
       ultimaModificacionRazon: razon||'Parte nuevo'
     });
     delete datos._pendienteSync; // marca solo local: no debe viajar al servidor (volvería a los móviles como "pendiente" para siempre)
+    delete datos._pendienteIncidencia; // ídem: si subiera, al sincronizar volvería a todos los móviles y se reintentaría sin fin
     // Se marca pendiente ANTES de subir: sin cobertura la subida no falla, se queda esperando, y si la app se cierra antes de que
     // vuelva la red el parte solo se salva (y se reintenta al volver a entrar) si ya consta como pendiente. Al confirmarse se desmarca.
     _marcarPendienteSync(parte, true);
@@ -525,6 +526,7 @@ function _reintentarPartesPendientes(){
 function _reintentarPartesPendientesBase(){
   if(typeof _db === 'undefined' || !_db || !window._sesion) return;
   if(typeof _colaReenviarTareas==='function') _colaReenviarTareas();
+  if(typeof _outboxEnviarTodo==='function') _outboxEnviarTodo(); // agenda, enlaces, solicitudes de reabrir y materiales nuevos apuntados sin internet
   var h=getH();
   var pendientes=h.filter(function(r){ return r._pendienteSync; });
   pendientes.forEach(function(r){ _subirParteAFirestore(r,'Reintento tras fallo de conexión'); });
@@ -563,6 +565,7 @@ function _hayPendientesDeEnvio(){
   try {
     if(getH().some(function(r){ return r._pendienteSync || r._pendienteIncidencia; })) return true;
     if(typeof _colaNumTareas==='function' && _colaNumTareas()>0) return true; // tareas apuntadas sin enviar
+    if(typeof _outboxLeer==='function' && _outboxLeer().length>0) return true; // agenda, enlaces, reabrir y materiales sin enviar
     return JSON.parse(localStorage.getItem('pm_partes_borrar_pendiente')||'[]').length>0;
   } catch(e){ _fallo('_hayPendientesDeEnvio')(e); return false; }
 }
@@ -571,10 +574,11 @@ function _pintarPendientesEnvio(){
   var n=0;
   try { n=getH().filter(function(r){ return r._pendienteSync; }).length; } catch(e){ _fallo('_pintarPendientesEnvio')(e); }
   var nt=(typeof _colaNumTareas==='function')?_colaNumTareas():0; // tareas (nuevas o con comentario) apuntadas que aun no han llegado
-  if(!n && !nt){ el.style.display='none'; el.innerHTML=''; return; }
-  var que=[]; if(n) que.push(n===1?'1 parte':n+' partes'); if(nt) que.push(nt===1?'1 tarea':nt+' tareas');
+  var no=(typeof _outboxLeer==='function')?_outboxLeer().length:0; // cambios de agenda, enlaces, reabrir y materiales apuntados sin internet
+  if(!n && !nt && !no){ el.style.display='none'; el.innerHTML=''; return; }
+  var que=[]; if(n) que.push(n===1?'1 parte':n+' partes'); if(nt) que.push(nt===1?'1 tarea':nt+' tareas'); if(no) que.push(no===1?'1 cambio':no+' cambios');
   el.innerHTML='<div class="card" style="border-left:4px solid var(--amber);"><div class="card-title">&#9203; Pendiente de enviar</div>'
-    +'<div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">'+('Tienes '+que.join(' y ')+' guardad'+((nt&&!n)?'a':'o')+((n+nt)===1?'':'s')+' en este m&oacute;vil que a&uacute;n no '+((n+nt)===1?'ha llegado':'han llegado')+' al servidor.')+' Se enviar&aacute;n solos en cuanto haya conexi&oacute;n.</div>'
+    +'<div style="font-size:.85rem;color:var(--text2);margin-bottom:10px;">'+('Tienes '+que.join(' y ')+' guardad'+((nt&&!n&&!no)?'a':'o')+((n+nt+no)===1?'':'s')+' en este m&oacute;vil que a&uacute;n no '+((n+nt+no)===1?'ha llegado':'han llegado')+' al servidor.')+' Se enviar&aacute;n solos en cuanto haya conexi&oacute;n.</div>'
     +'<button class="btn btn-p btn-full" onclick="_enviarPendientesAhora()">&#128228; Enviar ahora</button></div>';
   el.style.display='block';
 }

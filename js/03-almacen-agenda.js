@@ -67,9 +67,10 @@ function _completarAgendaFaltantes(clienteId, centro, km, tr){
   if(!entry) return; // si no existe la entrada, la crea _subirAgendaEntry por separado
   if(entry.km) return; // ya tiene km — nunca sobreescribir un dato que ya está correcto
   var docId=k.replace(/[\/\s]/g,'-');
-  _db.collection('agenda').doc(docId).update({ km: _agendaValor(km), tr: _agendaValor(tr) }).then(function(){
-    entry.km=_agendaValor(km); entry.tr=_agendaValor(tr); local[k]=entry; setAgenda(local);
-  }).catch(_fallo('_completarAgendaFaltantes agenda.update'));
+  // Se completa ya en el móvil y se apunta para enviarlo: antes, sin internet, no se completaba en ningún sitio y se perdía.
+  entry.km=_agendaValor(km); entry.tr=_agendaValor(tr); local[k]=entry; setAgenda(local);
+  _outboxApuntar('agendaKm',k,{k:k,docId:docId,km:entry.km,tr:entry.tr});
+  _outboxEnviarTodo();
 }
 function _subirAgendaEntry(clienteId,centro,tienda,dir,tel,km,tr){
   clienteId=clienteId||'mercadona';
@@ -80,18 +81,14 @@ function _subirAgendaEntry(clienteId,centro,tienda,dir,tel,km,tr){
   var local=getAgenda();
   if(local[k]) return; // ya la tenemos local, no hace falta ni consultar Firestore
   var docId=k.replace(/[\/\s]/g,'-');
-  var ref=_db.collection('agenda').doc(docId);
-  ref.get().then(function(snap){
-    if(snap.exists) {
-      var a=getAgenda(); a[k]=snap.data(); setAgenda(a); // ya existía en Firestore, la adoptamos local
-      return;
-    }
-    var esAdmin=window._sesion && window._sesion.rol==='admin';
-    var data={clienteId:clienteId,centro:centro,tienda:tienda||'',dir:dir||'',tel:tel||'',km:_agendaValor(km),tr:_agendaValor(tr),creadoPor:(window._sesion&&window._sesion.nombre)||'',fechaCreacion:Date.now(),estado:esAdmin?'aceptada':'pendiente',vistaAdmin:false};
-    ref.set(data).then(function(){
-      var a=getAgenda(); a[k]=data; setAgenda(a);
-    }).catch(_fallo('_subirAgendaEntry #1'));
-  }).catch(_fallo('_subirAgendaEntry #2'));
+  var esAdmin=window._sesion && window._sesion.rol==='admin';
+  var data={clienteId:clienteId,centro:centro,tienda:tienda||'',dir:dir||'',tel:tel||'',km:_agendaValor(km),tr:_agendaValor(tr),creadoPor:(window._sesion&&window._sesion.nombre)||'',fechaCreacion:Date.now(),estado:esAdmin?'aceptada':'pendiente',vistaAdmin:false};
+  // Se guarda ya en el móvil (sale en la Agenda aunque no haya internet) y se apunta para enviarlo: antes, sin internet, la consulta previa
+  // al servidor fallaba y la tienda nueva no se guardaba en ningún sitio. Al enviarla se comprueba antes si ya existía en el servidor (en
+  // ese caso se adopta la del servidor, como siempre).
+  local[k]=data; setAgenda(local);
+  _outboxApuntar('agenda',k,{k:k,docId:docId,data:data});
+  _outboxEnviarTodo();
 }
 
 // Km/despl. entre dos tiendas concretas cuando se va de una a otra "Con enlace" — dato
@@ -130,10 +127,77 @@ function _subirEnlaceEntry(clienteId,centroA,centroB,tiendaDestino,km,tr){
   var local=getEnlaces();
   if(local[k]) return; // ya la tenemos, no sobreescribir una pareja ya guardada
   var data={clienteId:clienteId,centroA:centroA,centroB:centroB,tiendaDestino:tiendaDestino||'',km:km||'',tr:tr||'',creadoPor:(window._sesion&&window._sesion.nombre)||'',fechaCreacion:Date.now()};
-  _db.collection('enlacesTiendas').doc(k).set(data).then(function(){
-    local[k]=data; setEnlaces(local);
-  }).catch(_fallo('_subirEnlaceEntry enlacesTiendas.set'));
+  // Igual que la Agenda: se guarda ya en el móvil y se apunta para enviarlo (antes, sin internet, se perdía).
+  local[k]=data; setEnlaces(local);
+  _outboxApuntar('enlace',k,{k:k,data:data});
+  _outboxEnviarTodo();
 }
+
+// ===== CAMBIOS PENDIENTES DE ENVIAR (agenda, enlaces entre tiendas, solicitud de reabrir, material flotante) =====
+// Lo que el técnico hace sin internet se guarda ya en el móvil y se apunta aquí. Se envía solo en cuanto vuelve la conexión (o al abrir la app)
+// y se quita de esta lista ÚNICAMENTE cuando el servidor lo confirma; si el servidor lo rechaza de forma definitiva, se descarta para no
+// reintentar eternamente. Cada envío escribe siempre sobre el mismo documento (o comprueba antes si ya llegó), así que repetirlo no duplica nada.
+var OUTBOX_KEY = 'pm_outbox';
+function _outboxLeer(){ try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch(e){ return []; } }
+function _outboxGuardar(l){
+  try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(l)); } catch(e){ _fallo('_outboxGuardar')(e); }
+  if(typeof _pintarPendientesEnvio === 'function') _pintarPendientesEnvio();
+}
+function _outboxHay(tipo, clave){ return _outboxLeer().some(function(x){ return x.tipo===tipo && x.clave===clave; }); }
+function _outboxApuntar(tipo, clave, datos){
+  var l = _outboxLeer().filter(function(x){ return !(x.tipo===tipo && x.clave===clave); });
+  l.push({tipo:tipo, clave:clave, datos:datos, ts:Date.now()});
+  _outboxGuardar(l);
+}
+function _outboxQuitar(tipo, clave){ _outboxGuardar(_outboxLeer().filter(function(x){ return !(x.tipo===tipo && x.clave===clave); })); }
+var _outboxEnviando = {};
+function _outboxEnviarTodo(){
+  if(typeof _db === 'undefined' || !_db || !window._sesion) return;
+  // Sin conexión no se envía nada: el envío normal solo se queda esperando en memoria y no se debe dar por bueno algo que el servidor no ha recibido.
+  if(navigator.onLine === false) return;
+  _outboxLeer().forEach(function(it){
+    var id = it.tipo + '|' + it.clave;
+    if(_outboxEnviando[id]) return;
+    var enviar = _OUTBOX_ENVIAR[it.tipo];
+    if(!enviar){ _outboxQuitar(it.tipo, it.clave); return; }
+    _outboxEnviando[id] = true;
+    var p; try { p = enviar(it.datos); } catch(e){ p = Promise.reject(e); }
+    Promise.resolve(p).then(function(){ _outboxQuitar(it.tipo, it.clave); }).catch(function(err){
+      if(err && err.code === 'permission-denied') _outboxQuitar(it.tipo, it.clave); // el servidor lo rechaza: no se reintenta
+      else _fallo('_outboxEnviar ' + id)(err);
+    }).then(function(){ _outboxEnviando[id] = false; });
+  });
+}
+var _OUTBOX_ENVIAR = {
+  // Tienda nueva: si ya existe en el servidor se adopta esa; si no, se crea.
+  agenda: function(d){
+    var ref = _db.collection('agenda').doc(d.docId);
+    return ref.get().then(function(snap){
+      if(snap.exists){ var a=getAgenda(); a[d.k]=snap.data(); setAgenda(a); return; }
+      return ref.set(d.data).then(function(){ var a=getAgenda(); a[d.k]=d.data; setAgenda(a); });
+    });
+  },
+  // km y desplazamiento que faltaban en una tienda de la Agenda
+  agendaKm: function(d){
+    return _db.collection('agenda').doc(d.docId).update({km:d.km, tr:d.tr}).then(function(){
+      var a=getAgenda(); if(a[d.k]){ a[d.k].km=d.km; a[d.k].tr=d.tr; setAgenda(a); }
+    });
+  },
+  // Pareja de tiendas con su km/desplazamiento
+  enlace: function(d){
+    return _db.collection('enlacesTiendas').doc(d.k).set(d.data).then(function(){ var e=getEnlaces(); e[d.k]=d.data; setEnlaces(e); });
+  },
+  // Solicitud del técnico para reabrir una incidencia cerrada
+  reabrir: function(d){
+    return _db.collection('incidencias').where('pedido','==',d.pedido).get().then(function(snap){
+      if(snap.empty) return; // esa incidencia ya no existe en el servidor: no hay a quién pedírselo
+      return snap.docs[0].ref.update(Object.assign({ solicitudReabrir:{tecnico:d.tecnico, fecha:d.fecha}, vistaAdmin:false }, _marcaModificacion('Técnico solicitó reabrir')))
+        .then(function(){ if(typeof _toast === 'function') _toast('Solicitud de reabrir enviada.'); });
+    });
+  },
+  // Material que no estaba en el catálogo (el id lo pone el móvil, así repetir el envío no lo duplica)
+  matFlotante: function(d){ return _db.collection('materialesFlotantes').doc(d.id).set(d.doc); }
+};
 
 // Siguiente número IRV global (único en toda la app, sin importar el cliente).
 // Además del historial local de este móvil, se tiene en cuenta un contador compartido en

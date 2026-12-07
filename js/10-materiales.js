@@ -240,20 +240,23 @@ function msAcGlobalConfirm(){
   });
 }
 function _crearMaterialFlotante(nombre, grupo, callback){
-  if(typeof _db === 'undefined' || !_db){ if(callback) callback(false); return; }
   var doc = {
     nombre: nombre,
     grupo: grupo,
     fecha: Date.now(),
     creadoPor: (window._sesion && window._sesion.nombre) || ''
   };
-  _db.collection('materialesFlotantes').add(doc).then(function(ref){
-    var lista = getMaterialesFlotantes();
-    lista.push(Object.assign({id:ref.id}, doc));
-    setMaterialesFlotantes(lista);
-    catActualizarBadge();
-    if(callback) callback(true);
-  }).catch(function(){ if(callback) callback(false); });
+  // Se guarda ya en el móvil, con un id que pone el propio móvil, y se apunta para enviarlo: así se puede usar el material sin internet (antes
+  // exigía conexión y, sin ella, no se podía usar) y repetir el envío no lo duplica.
+  var id = 'mf_' + doc.fecha + '_' + Math.random().toString(36).slice(2, 7);
+  var lista = getMaterialesFlotantes();
+  lista.push(Object.assign({id:id}, doc));
+  setMaterialesFlotantes(lista);
+  catActualizarBadge();
+  _outboxApuntar('matFlotante', id, {id:id, doc:doc});
+  _outboxEnviarTodo();
+  if(navigator.onLine === false && typeof _toast === 'function') _toast('Sin conexión: el material queda guardado y se enviará al volver internet.');
+  if(callback) callback(true);
 }
 function msInitSel(mats){
   _MS.sel={};_MS.extras={};_MS.secAbierta=null;

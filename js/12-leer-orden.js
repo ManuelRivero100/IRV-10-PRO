@@ -752,10 +752,14 @@ function _confirmarSolicitudReabrir(){
   var miNombre=window._sesion.nombre;
   var _tec=getTecnicos().find(function(t){ return t.nombre.toLowerCase()===miNombre.toLowerCase(); });
   if(_tec) miNombre=_tec.nombre;
-  if(typeof _db === 'undefined' || !_db){
-    _toast('Sin conexión — no se puede enviar la solicitud ahora mismo. Inténtalo cuando tengas internet.', 'var(--red)');
-    return;
+  // Sin conexión (o si el envío no llega) la solicitud se guarda en el móvil y se envía sola al volver internet; antes se descartaba.
+  function guardarParaDespues(){
+    _outboxApuntar('reabrir', pedido, {pedido:pedido, tecnico:miNombre, fecha:Date.now()});
+    _toast('Sin conexión: la solicitud queda guardada y se enviará sola al volver internet.');
+    $('pedido').value='';
+    goTo('w-clientes');
   }
+  if(typeof _db === 'undefined' || !_db || navigator.onLine===false){ guardarParaDespues(); return; }
   _db.collection('incidencias').where('pedido','==',pedido).get().then(function(snap){
     if(snap.empty){
       _toast('No se encontró esa incidencia en el servidor. Actualiza e inténtalo de nuevo.', 'var(--red)');
@@ -769,11 +773,7 @@ function _confirmarSolicitudReabrir(){
       _toast('Solicitud enviada. Un administrador debe aprobarla antes de continuar con esta orden.');
       $('pedido').value='';
       goTo('w-clientes');
-    }).catch(function(){
-      _toast('No se pudo enviar la solicitud. Comprueba tu conexión e inténtalo de nuevo.', 'var(--red)');
-    });
-  }).catch(function(){
-    _toast('No se pudo enviar la solicitud. Comprueba tu conexión e inténtalo de nuevo.', 'var(--red)');
-  });
+    }).catch(guardarParaDespues);
+  }).catch(guardarParaDespues);
 }
 
