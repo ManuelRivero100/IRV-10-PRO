@@ -597,9 +597,30 @@ function limpiarFiltros(){ $('busca').value=''; $('buscaF').value=''; refreshCou
 
 // Orden abierta a todos (la decide el administrador, orden por orden): cualquier técnico que llena parte puede continuarla y solo el
 // administrador la cierra o reabre. Por defecto toda orden es del técnico que la abre. Se lee del registro global (funciona sin conexión).
+// Si la orden no tiene decisión propia (abiertaATodos sin definir) vale lo que diga la ficha del cliente («sin asignación», conAsignacion:false);
+// si el administrador la dejó expresamente de un técnico (abiertaATodos:false) manda la orden.
 function _ordenAbiertaATodos(pedido, clienteId){
   var r=_registroGlobal(pedido, clienteId||'mercadona');
-  return !!(r && r.abiertaATodos===true);
+  if(r && r.abiertaATodos===true) return true;
+  if(r && r.abiertaATodos===false) return false;
+  return _clienteSinAsignacion(clienteId||'mercadona');
+}
+// Cliente sin asignación (conAsignacion:false en su ficha): sus órdenes nacen abiertas a todos los técnicos.
+function _clienteSinAsignacion(id){
+  var c=getClientes().find(function(x){ return x.id===id; });
+  return !!(c && c.conAsignacion===false);
+}
+// Lo mismo, sobre el documento de la incidencia tal cual está en Firestore (para las pantallas del administrador).
+function _incidenciaAbiertaATodos(d){
+  if(!d) return false;
+  if(d.abiertaATodos===true) return true;
+  if(d.abiertaATodos===false) return false;
+  return _clienteSinAsignacion(d.clienteId||'mercadona');
+}
+// ¿Aparece este técnico (en cualquier posición) en el parte? En una orden abierta a todos cada técnico ve todos los partes en los que figura,
+// no solo aquellos donde es el primero de la lista (así la orden y el Historial cuentan lo mismo).
+function _tecnicoEnParte(r, nomL){
+  return !!(r && r.tecnicos && r.tecnicos.some(function(t){ return String(t||'').toLowerCase()===nomL; }));
 }
 function mostrarDialogoEstado(){
   if(!window.recTmp){ showMsg('msgRes','Genera el parte primero.','warn'); return; }

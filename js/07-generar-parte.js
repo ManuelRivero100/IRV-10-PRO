@@ -596,6 +596,21 @@ function generarCore(){
       });
     })()
   };
+  // Clave propia del parte (docKey): en una orden abierta a todos, un parte NUEVO lleva el técnico principal en su id, para que otro técnico el mismo día
+  // en la misma obra no lo pise. Al editar se conserva la que ya tenía (los partes de siempre no tienen y siguen con su id). Si este mismo técnico ya tiene
+  // un parte ese día en esa orden se reutiliza su clave, de modo que sigue saliendo el aviso «ya existe, ¿reemplazar?».
+  (function(){
+    var rt=window.recTmp;
+    var _ie=(_editIdx!==null&&_editIdx!==undefined)?_editIdx:window._editIdxBackup;
+    var _orig=(_ie!==null&&_ie!==undefined)?getH()[_ie]:null;
+    if(_orig){ if(_orig.docKey) rt.docKey=_orig.docKey; return; }
+    if(!_ordenAbiertaATodos(rt.pedido, rt.clienteId)) return;
+    var _t0=String((rt.tecnicos&&rt.tecnicos[0])||'').toLowerCase();
+    if(!_t0) return;
+    var _ex=getH().find(function(x){ return x.fecha===rt.fecha && x.pedido===rt.pedido && x.centro===rt.centro && x.tecnicos && x.tecnicos[0] && String(x.tecnicos[0]).toLowerCase()===_t0; });
+    if(_ex){ if(_ex.docKey) rt.docKey=_ex.docKey; }
+    else { var _k=_docKeyDeTecnico(rt.tecnicos[0]); if(_k) rt.docKey=_k; }
+  })();
   window.recTmp.entrada=_capturarEntradaFormulario(esNocturno, same);
   if(window._modoSimulacion) return;
   _guardarBorradorParte();
@@ -648,7 +663,7 @@ function _guardarBorradorParte(){
   if(typeof _db==='undefined' || !_db || !window.recTmp) return;
   var r=window.recTmp;
   if(!r.pedido || !r.fecha || !r.centro) return;
-  var docId=((r.clienteId||'mercadona')+'_'+r.fecha+'_'+r.centro+'_'+r.pedido).replace(/[\/\s]/g,'-');
+  var docId=_docIdParte(r);
   var datos=Object.assign({}, r, {
     obs: ($('obs')&&$('obs').value.trim())||'',
     tecnicoGenerador: (window._sesion&&window._sesion.nombre)||'',
@@ -661,7 +676,7 @@ function _guardarBorradorParte(){
 // (nunca en el camino de "cancelar reemplazo", donde de verdad no se guardó nada).
 function _borrarBorradorParte(r){
   if(typeof _db==='undefined' || !_db || !r || !r.pedido) return;
-  var docId=((r.clienteId||'mercadona')+'_'+r.fecha+'_'+r.centro+'_'+r.pedido).replace(/[\/\s]/g,'-');
+  var docId=_docIdParte(r);
   _db.collection('partesSinGuardar').doc(docId).delete().catch(_fallo('_borrarBorradorParte partesSinGuardar.delete'));
 }
 

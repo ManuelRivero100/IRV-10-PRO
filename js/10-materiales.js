@@ -351,7 +351,7 @@ function renderClientes(){
     try { _regG=JSON.parse(localStorage.getItem('pm_registro_global')||'{}'); } catch(e) { _fallo('renderClientes')(e); }
     Object.keys(_regG).forEach(function(kg){
       var g=_regG[kg];
-      if(g.abiertaATodos!==true) return;
+      if(!_ordenAbiertaATodos(g.pedido, g.clienteId)) return;
       var k=g.clienteId+'||'+g.pedido+'||'+(g.centro||'');
       if(!ordenes[k]) ordenes[k]={cid:g.clienteId,estado:g.estado,fecha:'',esPrincipal:true};
       else ordenes[k].esPrincipal=true;

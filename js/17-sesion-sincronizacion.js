@@ -729,7 +729,8 @@ function _sincronizarRegistroGlobal(callback){
       reg[key] = {
         pedido: d.pedido,
         tecnicoPrincipal: d.tecnicoPrincipal||'',
-        abiertaATodos: d.abiertaATodos===true,
+        // true / false si el administrador lo decidió para esta orden; null si no hay decisión (entonces vale la ficha del cliente)
+        abiertaATodos: d.abiertaATodos===true ? true : (d.abiertaATodos===false ? false : null),
         estado: d.estado||'pendiente',
         centro: d.centro||'',
         tienda: d.tienda||'',
@@ -820,7 +821,7 @@ function _sincronizarPartesDesdeFirestoreBase(soloTecnico, callback) {
     var nuevos = 0;
     snap.forEach(function(doc){
       var d = doc.data();
-      var idx = h.findIndex(function(x){ return x.fecha===d.fecha && x.pedido===d.pedido && x.centro===d.centro; });
+      var idx = h.findIndex(function(x){ return _mismoParte(x,d); });
       if (idx >= 0) {
         // Siempre actualizar el estado desde Firestore (puede cambiar al reabrir sin actualizar fechaModificacion)
         if (d.estado && d.estado !== h[idx].estado) { h[idx].estado = d.estado; }
@@ -1166,7 +1167,7 @@ function renderAsgLista() {
     _asgIncidenciasPorTec = {};
     snap.forEach(function(doc){
       var d = Object.assign({id: doc.id}, doc.data());
-      var nom = d.abiertaATodos===true ? _ASG_GRUPO_TODOS : (d.tecnicoPrincipal || '(sin asignar)');
+      var nom = _incidenciaAbiertaATodos(d) ? _ASG_GRUPO_TODOS : (d.tecnicoPrincipal || '(sin asignar)');
       if(!_asgIncidenciasPorTec[nom]) _asgIncidenciasPorTec[nom]=[];
       _asgIncidenciasPorTec[nom].push(d);
     });

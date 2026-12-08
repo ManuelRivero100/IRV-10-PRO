@@ -97,7 +97,7 @@ function statsRenderTecnicos(datos){
         var h=getH();
         var partesHTML=ps.map(function(p,pi){
           var realIdx=-1;
-          for(var k=0;k<h.length;k++){if(h[k].fecha===p.fecha&&h[k].pedido===p.pedido&&h[k].centro===p.centro){realIdx=k;break;}}
+          for(var k=0;k<h.length;k++){if(_mismoParte(h[k],p)){realIdx=k;break;}}
           var fP=p.fecha?p.fecha.split('-').reverse().join('/'):'--';
           return '<div class="tec-parte-row" onclick="'+(realIdx>=0?'verParte('+realIdx+')':'')+'">'+
             '<span class="tec-parte-label">Parte '+(pi+1)+(p.numParte?' ('+p.numParte+')':'')+'</span>'+

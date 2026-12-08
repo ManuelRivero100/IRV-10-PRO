@@ -10,7 +10,14 @@ var _ayuConf={};
 var DISP_DIAS_HABITUAL=30, DISP_MIN_PARTES=3, DISP_PCT_HABITUAL=0.30;
 function _hmDisp(s){ var m=String(s==null?'':s).match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1])*60+(+m[2]) : null; }
 function _ivDisp(p){ var a=_hmDisp(p.arr), b=p.lea?_hmDisp(p.lea):((typeof p.fin==='number')?p.fin:null); if(a===null||b===null) return null; if(b<=a) b+=1440; return [a,b]; }
-function _docIdDisp(p){ return ((p.clienteId||'mercadona')+'_'+p.fecha+'_'+p.centro+'_'+p.pedido).replace(/[\/\s]/g,'-'); }
+// Id del documento del parte en Firestore. Los partes de siempre: cliente_fecha_centro_pedido. Los partes NUEVOS de una orden abierta a todos llevan además
+// «docKey» (el técnico principal) para que dos técnicos que trabajan el mismo día en la misma obra no se pisen el parte. Un parte que ya existe conserva su clave.
+function _docIdParte(p){ return ((p.clienteId||'mercadona')+'_'+p.fecha+'_'+p.centro+'_'+p.pedido+(p.docKey?'_'+p.docKey:'')).replace(/[\/\s]/g,'-'); }
+// ¿Son el mismo parte? Misma fecha, centro y pedido, y misma clave propia (los partes de siempre no tienen).
+function _mismoParte(a,b){ return !!(a && b) && a.fecha===b.fecha && a.pedido===b.pedido && a.centro===b.centro && (a.docKey||'')===(b.docKey||''); }
+// Clave propia de un parte nuevo: el técnico principal, sin acentos ni símbolos.
+function _docKeyDeTecnico(nombre){ return String(nombre||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); }
+function _docIdDisp(p){ return _docIdParte(p); }
 function _igualDisp(a,b){ return String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase(); }
 // Selectores con el estilo de la app: todo <select> nativo del movil se oculta y se sustituye por un boton + lista propia (su .value, onchange y opciones siguen funcionando igual).
 var _selAppActual=null;
@@ -687,7 +694,7 @@ function mostrarDlgInicioOrden(){
       Object.keys(regGlobal).forEach(function(key){
         var g=regGlobal[key];
         var pedido=g.pedido; if(!pedido) return;
-        if(g.abiertaATodos!==true && (!g.tecnicoPrincipal || g.tecnicoPrincipal.toLowerCase()!==miNombre)) return;
+        if(!_ordenAbiertaATodos(pedido, g.clienteId) && (!g.tecnicoPrincipal || g.tecnicoPrincipal.toLowerCase()!==miNombre)) return;
         if(g.estado!=='en-ejecucion') return;
         if((g.clienteId||'mercadona')!==clienteId) return;
         var k=pedido+'||'+g.centro;
@@ -791,8 +798,10 @@ function verOrden(enc){
   var partesTodas=h.map(function(r,i){ return {r:r,idx:i}; }).filter(function(x){
     return x.r.pedido===pedido && x.r.centro===centro;
   }).sort(function(a,b){ return (a.r.fecha||'').localeCompare(b.r.fecha||''); });
+  // En una orden abierta a todos el técnico ve los partes donde figura en cualquier posición; en una orden normal, los suyos como principal.
+  var _ordenAbierta=esTecnico && _ordenAbiertaATodos(pedido, (partesTodas[0] && partesTodas[0].r.clienteId)||'mercadona');
   var partes=esTecnico
-    ?partesTodas.filter(function(x){ return x.r.tecnicos && x.r.tecnicos[0] && x.r.tecnicos[0].toLowerCase()===miNombre; })
+    ?partesTodas.filter(function(x){ return _ordenAbierta ? _tecnicoEnParte(x.r,miNombre) : (x.r.tecnicos && x.r.tecnicos[0] && x.r.tecnicos[0].toLowerCase()===miNombre); })
     :partesTodas;
   if(!partes.length) return;
   // De dónde se abre la orden, para que "Atrás" vuelva allí (ver volverSec): una lista del historial, la búsqueda o un aviso.
@@ -980,7 +989,7 @@ function _renombrarDatosParteDisp(d, viejo, nuevo){
   }
   return o;
 }
-function _idParteConPedidoDisp(p, pedido){ return ((p.clienteId||'mercadona')+'_'+p.fecha+'_'+p.centro+'_'+pedido).replace(/[\/\s]/g,'-'); }
+function _idParteConPedidoDisp(p, pedido){ return _docIdParte(Object.assign({}, p, {pedido:pedido})); }
 // ¿Es el parte h[idx] el primero de su orden? Primero = fecha más antigua; si coinciden, hora de llegada, nº de parte y posición.
 function _esPrimerParteDeOrdenDisp(idx, h){
   var r=h[idx]; if(!r) return false;

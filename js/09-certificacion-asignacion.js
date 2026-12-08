@@ -13,7 +13,7 @@ function _siguienteBloqueCertificado(pedido, centro, clienteId){
 }
 function _marcarCertificadoEnFirestore(r, bloque, fechaCert){
   if(typeof _db==='undefined'||!_db) return;
-  var docId=((r.clienteId||'mercadona')+'_'+r.fecha+'_'+r.centro+'_'+r.pedido).replace(/[\/\s]/g,'-');
+  var docId=_docIdParte(r);
   _db.collection('partes').doc(docId).set({
     bloqueCertificado: bloque, fechaCertificado: fechaCert, fechaModificacion: Date.now(),
     ultimaModificacionRazon: 'Certificado (bloque '+bloque+')'
@@ -396,7 +396,7 @@ function _confirmarTerminarGuardado(estado){
   r.creadoPor=d.tecnicoGenerador||'';
   delete r.tecnicoGenerador;
   var h=getH();
-  var _idxDup=h.findIndex(function(x){ return x.fecha===r.fecha&&x.pedido===r.pedido&&x.centro===r.centro; });
+  var _idxDup=h.findIndex(function(x){ return _mismoParte(x,r); });
   if(_idxDup>=0){ h[_idxDup]=r; } else { h.push(r); }
   setH(h);
   _subirParteAFirestore(r, 'Terminado de guardar por '+((window._sesion&&window._sesion.nombre)||'admin')+' — generado por '+(d.tecnicoGenerador||'?'));
@@ -432,16 +432,16 @@ function verAsgAdminAviso(id, clienteId) {
       + (d.verificarDatos?'<div class="rrow info-row" style="color:var(--amber);font-weight:600;"><span class="rc">&#9888;&#65039; Aviso</span><span class="rl">Datos por lectura autom&aacute;tica — verificar y validar</span><span class="rv"></span></div>':'')
       + (refs.length?'<div class="rrow info-row"><span class="rc">Datos</span><span class="rl">'+refs.join(' · ')+'</span><span class="rv"></span></div>':'')
       + '<div class="rrow info-row"><span class="rc">Trabajo</span><span class="rl">'+(d.job||'')+'</span><span class="rv"></span></div>'
-      + '<div class="rrow info-row"><span class="rc">T&eacute;cnico</span><span class="rl">'+(d.abiertaATodos===true?'Abierta a todos los t&eacute;cnicos':escHtml(d.tecnicoPrincipal||''))+'</span><span class="rv"></span></div>'
+      + '<div class="rrow info-row"><span class="rc">T&eacute;cnico</span><span class="rl">'+(_incidenciaAbiertaATodos(d)?'Abierta a todos los t&eacute;cnicos':escHtml(d.tecnicoPrincipal||''))+'</span><span class="rv"></span></div>'
       + (d.dir?'<div class="rrow info-row"><span class="rc">Direcci&oacute;n</span><span class="rl">'+d.dir+'</span><span class="rv"></span></div>':'')
       + (d.tel?'<div class="rrow info-row"><span class="rc">Tel&eacute;fono</span><span class="rl">'+d.tel+'</span><span class="rv"></span></div>':'')
       + (d.km?'<div class="rrow info-row"><span class="rc">Km</span><span class="rl">'+d.km+'</span><span class="rv"></span></div>':'')
       + (d.tr?'<div class="rrow info-row"><span class="rc">Despl.</span><span class="rl">'+d.tr+' min</span><span class="rv"></span></div>':'')
       + (d.descripcion?'<div class="rrow obs-row"><span class="rc">Descripci&oacute;n</span><span class="rl">'+d.descripcion.replace(/\n/g,'<br>')+'</span><span class="rv"></span></div>':'')
       + '</div>'
-      + '<button class="btn btn-p btn-full" style="margin-top:12px;" onclick="goTo(\'w-clientes\')">&#10003; '+(d.abiertaATodos===true?'Dejar abierta a todos':'Mantener a '+escHtml(d.tecnicoPrincipal||'su t&eacute;cnico'))+'</button>'
+      + '<button class="btn btn-p btn-full" style="margin-top:12px;" onclick="goTo(\'w-clientes\')">&#10003; '+(_incidenciaAbiertaATodos(d)?'Dejar abierta a todos':'Mantener a '+escHtml(d.tecnicoPrincipal||'su t&eacute;cnico'))+'</button>'
       + '<button class="btn btn-s btn-full" style="margin-top:8px;" onclick="verAsgAdminReasignar(\''+clienteId+'\',\''+id+'\')">&#128260; Cambiar de t&eacute;cnico</button>'
-      + ((d.abiertaATodos===true || _clienteEsMercadona(d.clienteId||clienteId))?'':'<button class="btn btn-s btn-full" style="margin-top:8px;" onclick="abrirIncidenciaATodos(\''+id+'\', function(){ goTo(\'w-clientes\'); })">&#127760; Abrir a todos</button>')
+      + ((_incidenciaAbiertaATodos(d) || _clienteEsMercadona(d.clienteId||clienteId))?'':'<button class="btn btn-s btn-full" style="margin-top:8px;" onclick="abrirIncidenciaATodos(\''+id+'\', function(){ goTo(\'w-clientes\'); })">&#127760; Abrir a todos</button>')
       + '<button class="btn btn-s btn-full" style="margin-top:8px;" onclick="cerrarIncidenciaPorId(\''+id+'\', function(){ goTo(\'w-clientes\'); })">&#9989; Cerrar la orden</button>';
     $('consultaAsgBody').innerHTML = html;
     goTo('w-consultaAsg');

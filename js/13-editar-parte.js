@@ -313,8 +313,12 @@ function renderHistTecBtns(){
     h.forEach(function(r){
       if((r.clienteId||'mercadona') !== cliId) return;
       var reg=_registroGlobal(r.pedido, r.clienteId||'mercadona');
-      var tecReal = (reg && reg.abiertaATodos!==true) ? reg.tecnicoPrincipal : (r.tecnicos && r.tecnicos[0]);
-      if(!(tecReal && tecReal.toLowerCase() === miNombre)) return;
+      if(_ordenAbiertaATodos(r.pedido, r.clienteId||'mercadona')){
+        if(!_tecnicoEnParte(r, miNombre)) return;
+      } else {
+        var tecReal = reg ? reg.tecnicoPrincipal : (r.tecnicos && r.tecnicos[0]);
+        if(!(tecReal && tecReal.toLowerCase() === miNombre)) return;
+      }
       var estadoReal = reg ? reg.estado : (r.estado||'terminado');
       var k = (r.clienteId||'mercadona')+'||'+r.pedido+'||'+(r.centro||'');
       total[k] = true;
@@ -335,7 +339,7 @@ function renderHistTecBtns(){
     h.forEach(function(r){
       if((r.clienteId||'mercadona') !== cliId) return;
       var reg=_registroGlobal(r.pedido, r.clienteId||'mercadona');
-      var t = (reg && reg.abiertaATodos!==true) ? reg.tecnicoPrincipal : (r.tecnicos && r.tecnicos[0]);
+      var t = (reg && !_ordenAbiertaATodos(r.pedido, r.clienteId||'mercadona')) ? reg.tecnicoPrincipal : (r.tecnicos && r.tecnicos[0]);
       if(!t) return;
       var estadoReal = reg ? reg.estado : (r.estado||'terminado');
       var k = (r.clienteId||'mercadona')+'||'+r.pedido+'||'+(r.centro||'');
@@ -399,7 +403,9 @@ function verSecTecnico(nomTecnico){
   var nomL = nomTecnico.toLowerCase();
   ords = ords.filter(function(g){
     var reg=_registroGlobal(g.pedido, g.partes[0] && (g.partes[0].r.clienteId||'mercadona'));
-    if(reg && reg.abiertaATodos!==true) return reg.tecnicoPrincipal && reg.tecnicoPrincipal.toLowerCase()===nomL;
+    var _abiertaO=_ordenAbiertaATodos(g.pedido, g.partes[0] && (g.partes[0].r.clienteId||'mercadona'));
+    if(reg && !_abiertaO) return reg.tecnicoPrincipal && reg.tecnicoPrincipal.toLowerCase()===nomL;
+    if(_abiertaO) return g.partes.some(function(p){ return _tecnicoEnParte(p.r, nomL); });
     return g.partes.some(function(p){ return p.r.tecnicos && p.r.tecnicos[0] && p.r.tecnicos[0].toLowerCase()===nomL; });
   });
   var hdr = $('secHdr');
@@ -455,7 +461,7 @@ function volverSecFin(){histShow(['histOpts']);refreshCounts();}
 
 function _marcarPendienteSync(parte, pendiente){
   var h=getH();
-  var idx=h.findIndex(function(x){ return x.fecha===parte.fecha && x.pedido===parte.pedido && x.centro===parte.centro; });
+  var idx=h.findIndex(function(x){ return _mismoParte(x,parte); });
   if(idx<0) return;
   if(pendiente) h[idx]._pendienteSync=true; else delete h[idx]._pendienteSync;
   setH(h);
@@ -477,8 +483,7 @@ function _limpiarIncidenciaPendientePorPedido(pedido, centro){
 function _subirParteAFirestore(parte, razon){
   try{
     if(typeof _db === 'undefined' || !_db || !window._sesion) { _marcarPendienteSync(parte, true); return; }
-    var docId = (parte.clienteId||'mercadona')+'_'+parte.fecha+'_'+parte.centro+'_'+parte.pedido;
-    docId = docId.replace(/[\/\s]/g,'-');
+    var docId = _docIdParte(parte);
     var datos = Object.assign({}, parte, {
       tecnicoPrincipal: (parte.tecnicos&&parte.tecnicos[0])||window._sesion.nombre,
       // Respeta un creadoPor ya presente en el propio parte (caso "Terminar de guardar" desde
@@ -621,8 +626,8 @@ function _finalizarGuardado(estado){
     // Si cambió fecha/pedido/centro, el ID del documento en Firestore también cambia —
     // borrar el documento viejo primero para no dejar un huérfano duplicado
     if(orig && typeof _db !== 'undefined' && _db && window._sesion){
-      var docIdViejo=((orig.clienteId||'mercadona')+'_'+orig.fecha+'_'+orig.centro+'_'+orig.pedido).replace(/[\/\s]/g,'-');
-      var docIdNuevo=((r.clienteId||'mercadona')+'_'+r.fecha+'_'+r.centro+'_'+r.pedido).replace(/[\/\s]/g,'-');
+      var docIdViejo=_docIdParte(orig);
+      var docIdNuevo=_docIdParte(r);
       if(docIdViejo!==docIdNuevo){
         _moverAPapelera('partes', docIdViejo, 'Reemplazado al editar (cambio de identidad)').catch(function(){ _marcarParteBorrarPendiente(docIdViejo, 'Reemplazado al editar (cambio de identidad)'); });
       }
@@ -636,7 +641,7 @@ function _finalizarGuardado(estado){
     return;
   }
   // Verificar si coincide con un parte existente (solo para partes nuevos, no edición)
-  var _idxDup=h.findIndex(function(x){ return x.fecha===r.fecha&&x.pedido===r.pedido&&x.centro===r.centro; });
+  var _idxDup=h.findIndex(function(x){ return _mismoParte(x,r); });
   if(_idxDup>=0){
     _confirmarApp('Ya existe un parte con la misma fecha, centro y orden.\n¿Reemplazar el parte existente?\n(Cancela para descartar el nuevo)', function(){
       h[_idxDup]=r; setH(h);

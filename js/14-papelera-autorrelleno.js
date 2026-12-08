@@ -94,7 +94,7 @@ function _purgarDePapelera(idPapelera){
 function borrarParteOk(i){
   var h=getH(); var r=h[i]; if(!r){ return; }
   if(typeof _db !== 'undefined' && _db){
-    var docId=((r.clienteId||'mercadona')+'_'+r.fecha+'_'+r.centro+'_'+r.pedido).replace(/[\/\s]/g,'-');
+    var docId=_docIdParte(r);
     _moverAPapelera('partes', docId, 'Borrado manual').catch(function(){ _marcarParteBorrarPendiente(docId, 'Borrado manual'); });
   }
   h.splice(i,1); setH(h);
