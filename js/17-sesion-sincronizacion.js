@@ -1333,11 +1333,18 @@ function _renderAsgTecGrupoBody(nom){
       +'<div style="font-weight:700;font-size:.9rem;">'+escHtml(d.tienda)+'</div>'
       +(refs.length?'<div style="font-size:.78rem;color:var(--text2);">'+escHtml(refs.join(' · '))+'</div>':'')
       +'<div style="font-size:.78rem;color:var(--text2);margin-top:2px;">'+escHtml(d.job)+(d.catJob?' ('+escHtml(d.catJob)+')':'')+' · '+estLabel+'</div>';
+    // «Consultar»: los mismos datos que ve el técnico al consultar la asignación (dirección y km salen de la agenda, ver _asgConAgenda)
+    var dg = _asgConAgenda(d);
+    var fila = function(rotulo, valor, clase){ return valor ? '<div class="rrow '+(clase||'info-row')+'"><span class="rc">'+rotulo+'</span><span class="rl">'+escHtml(valor).replace(/\n/g,'<br>')+'</span><span class="rv"></span></div>' : ''; };
+    html += '<div class="asgDet" style="display:none;margin-top:8px;">'
+      + fila('Direcci&oacute;n', dg.dir) + fila('Tel&eacute;fono', dg.tel) + fila('Km', dg.km) + fila('Despl.', dg.tr ? dg.tr+' min' : '') + fila('Descripci&oacute;n', dg.descripcion, 'obs-row')
+      + '</div>';
     html += '<div style="margin-top:8px;"><label style="font-size:.75rem;color:var(--text2);font-weight:700;">Reasignar a:</label>'
       +'<select onchange="reasignarIncidencia(\''+d.id+'\',this.value)" style="width:100%;margin-top:4px;padding:6px;border-radius:var(--r-sm);border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:inherit;">'
       +'<option value="">-- mantener --</option>'
       +tecs.filter(function(t){ return esGrupoTodos || t.nombre !== d.tecnicoPrincipal; }).map(function(t){return '<option value="'+escHtml(t.nombre)+'">'+escHtml(t.nombre)+'</option>';}).join('')
       +'</select></div>'
+      +'<button class="btn btn-s btn-sm" style="margin-top:8px;margin-right:6px;" onclick="var x=this.parentNode.querySelector(\'.asgDet\');x.style.display=x.style.display===\'none\'?\'block\':\'none\';">&#128065; Consultar</button>'
       +(esGrupoTodos
         ? '<button class="btn btn-p btn-sm" style="margin-top:8px;" onclick="cerrarIncidenciaPorId(\''+d.id+'\')">&#9989; Cerrar</button>'
         : (_clienteEsMercadona(d.clienteId||(curCliente&&curCliente.id)) ? '' : '<button class="btn btn-s btn-sm" style="margin-top:8px;" onclick="abrirIncidenciaATodos(\''+d.id+'\')">&#127760; Abrir a todos</button>'))
