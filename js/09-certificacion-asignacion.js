@@ -98,7 +98,7 @@ function cerrarIncidenciaActual(){
       } catch(e) { _fallo('cerrarIncidenciaActual incidencias.update')(e); }
       refreshCounts();
       verOrden(encodeURIComponent(o.pedido)+'||'+encodeURIComponent(o.centro));
-    }).catch(function(){ verOrden(encodeURIComponent(o.pedido)+'||'+encodeURIComponent(o.centro)); });
+    }).catch(function(){ _toast('Sin conexión: la orden no se ha cerrado. Inténtalo con internet.', 'var(--red)'); verOrden(encodeURIComponent(o.pedido)+'||'+encodeURIComponent(o.centro)); });
 }
 function reabrirIncidenciaActual(){
   var o=window._ordenActual;if(!o)return;
@@ -124,7 +124,7 @@ function reabrirIncidenciaActual(){
       } catch(e) { _fallo('reabrirIncidenciaActual incidencias.update')(e); }
       refreshCounts();
       verOrden(encodeURIComponent(o.pedido)+'||'+encodeURIComponent(o.centro));
-    }).catch(function(){ verOrden(encodeURIComponent(o.pedido)+'||'+encodeURIComponent(o.centro)); });
+    }).catch(function(){ _toast('Sin conexión: la orden no se ha reabierto. Inténtalo con internet.', 'var(--red)'); verOrden(encodeURIComponent(o.pedido)+'||'+encodeURIComponent(o.centro)); });
 }
 function _actualizarIncidenciaPorOrden(pedido,centro,estado,datosParte){
   if(typeof _db === 'undefined' || !_db || !pedido) return;

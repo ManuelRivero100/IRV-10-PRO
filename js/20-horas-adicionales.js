@@ -83,7 +83,7 @@ function abrirHoras(){
 }
 
 function horasMostrar(v){
-  if(_horasEsAdmin()){ if(v!=='equipo' && v!=='tab' && v!=='control') v='menuAdmin'; }
+  if(_horasEsAdmin()){ if(v!=='equipo' && v!=='tab' && v!=='control' && v!=='res') v='menuAdmin'; }
   else if(v==='equipo' || v==='tab' || v==='control' || v==='menuAdmin') v='menu';
   _horasVista=v;
   $('horasMenu').style.display = v==='menu' ? 'block' : 'none';
@@ -93,6 +93,7 @@ function horasMostrar(v){
   $('horasEquipo').style.display = v==='equipo' ? 'block' : 'none';
   $('horasControl').style.display = v==='control' ? 'block' : 'none';
   $('horasTab').style.display = v==='tab' ? 'block' : 'none';
+  $('horasRes').style.display = v==='res' ? 'block' : 'none';
   $('hInicioBtn').style.display = (v==='menu' || v==='menuAdmin') ? 'none' : '';   // en el menú, "Atrás" ya lleva al inicio
   if(v==='tab'){
     _horasTabSel={nivel:'menu', id:null};
@@ -127,6 +128,7 @@ function horasMostrar(v){
 }
 
 function horasAtras(){
+  if(_horasVista==='res'){ resAtras(); return; }
   if(_horasVista==='equipo'){
     var e=_horasEq;
     if(e.dia!==null) e.dia=null;
@@ -249,7 +251,7 @@ function horasCargarDia(){
   $('hFin').value=reg ? reg.fin : '';
   $('hLugar').value=reg ? reg.lugar : _horasLugarSugerido;
   _horasFestivoManual=!!(reg && reg.festivoManual);
-  $('hDieta').checked=reg ? !!reg.dieta : horasDietaAnterior();
+  $('hDieta').checked=!!(reg && reg.dieta); // la pernocta se marca a mano cada dia: nunca se arrastra del anterior
   horasPintarTipo();
   horasPintarDieta();
   horasRecalcular();
@@ -388,13 +390,15 @@ function horasRevisarFaltaHoy(){
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') setTimeout(horasRevisarFaltaHoy, 1500); });
 setInterval(horasRevisarFaltaHoy, 15*60*1000);
 
-// Solo añade lo que falta en local: nunca pisa un registro que este teléfono ya tiene.
+// Añade lo que falta en local y toma la versión del servidor cuando es MÁS NUEVA (un día corregido desde otro sitio).
+// Nunca pisa un cambio de este teléfono que aún esté pendiente de subir.
 function horasTraer(){
   if(typeof _db==='undefined' || !_db || !window._sesion) return;
   _db.collection('horasAdicionales').where('tecnico','==',window._sesion.nombre).get().then(function(snap){
     var t=_horasGet(), cambiado=false;
     snap.forEach(function(doc){
-      if(!t[doc.id]){ t[doc.id]=Object.assign({id:doc.id}, doc.data()); cambiado=true; }
+      var l=t[doc.id], s=doc.data();
+      if(!l || (!l._pendienteSync && (s.fechaModificacion||0)>(l.fechaModificacion||0))){ t[doc.id]=Object.assign({id:doc.id}, s); cambiado=true; }
     });
     if(cambiado){ _horasSet(t); horasRefrescarDia(); }
   }).catch(function(e){ console.warn('Horas: no se pudieron traer los registros', e); });
@@ -781,10 +785,11 @@ function horasRenderEquipo(){
     if(nombre===undefined){ _horasEq.tec=null; return horasRenderEquipo(); }
     if(e.mes===null){
       tit.textContent='\u{1F464} '+nombre;
+      h+='<div class="brow" style="margin-bottom:10px;"><button class="btn btn-s" style="flex:1;justify-content:center" onclick="resAbrirEquipo()">&#128196; Resúmenes</button></div>';
       var meses={};
       regs.forEach(function(r){ var k=r.fecha.slice(0,7); (meses[k]=meses[k]||[]).push(r); });
       var claves=Object.keys(meses).sort().reverse();
-      if(!claves.length) h='<p style="font-size:.85rem;color:var(--text2);margin:0;">Este técnico no tiene horas adicionales registradas.</p>';
+      if(!claves.length) h+='<p style="font-size:.85rem;color:var(--text2);margin:0;">Este técnico no tiene horas adicionales registradas.</p>';
       claves.forEach(function(k){
         var a=_horasAgregar(meses[k], todo), x=_horasResumenEq(a);
         h+=_horasFilaEq(a.color, HORAS_MESES[+k.slice(5,7)-1]+' '+k.slice(0,4), x.sub, x.extra, "horasEqMes('"+k+"')");

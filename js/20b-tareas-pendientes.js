@@ -353,6 +353,9 @@ function _asgTecRender(miNombre, sec, el){
     if (c) pintar(c.inc || [], c.rech || [], c.tar || [], true); else sec.style.display = 'none';
   }
   if (navigator.onLine === false) { desdeCopia(); return; }
+  // La copia del móvil se pinta al momento (con aviso si ya se sabe que no hay internet); la respuesta del servidor la actualiza
+  if (window._irvSinRed) desdeCopia();
+  else if (!el.innerHTML) { var previa = _asgCacheLeer(miNombre); if (previa) pintar(previa.inc || [], previa.rech || [], previa.tar || [], false); }
   _conTimeout(Promise.all([
     _db.collection('incidencias').where('tecnicoPrincipal','==',miNombre).where('estado','in',['pendiente','en-ejecucion']).get(),
     _db.collection('incidencias').where('solicitudReabrir.tecnico','==',miNombre).get(),

@@ -9,6 +9,23 @@ try {
   });
 } catch(e) { /* App ya inicializada */ }
 var _db = firebase.firestore();
+// Sin internet, Firestore NO da error al pedir una lista: la contesta de su memoria, casi siempre VACÍA. La app la tomaba como verdadera y la
+// guardaba encima de lo que tenía (asignaciones, agenda, materiales, registro de órdenes). Una lista que no viene del servidor es un fallo de
+// conexión: cada sitio que pide listas ya sabe qué hacer cuando falla (conservar lo guardado y reintentar).
+(function(){
+  var proto = firebase.firestore.Query && firebase.firestore.Query.prototype;
+  if (!proto || !proto.get || proto._irvSoloServidor) return;
+  var pedir = proto.get;
+  proto.get = function(opciones){
+    return pedir.call(this, opciones).then(function(snap){
+      if (snap && snap.metadata && snap.metadata.fromCache) {
+        var e = new Error('Sin respuesta del servidor'); e.code = 'unavailable'; throw e;
+      }
+      return snap;
+    });
+  };
+  proto._irvSoloServidor = true;
+})();
 // Funciones del servidor: "entrar" comprueba nombre + PIN y devuelve el permiso para abrir la sesión de
 // Firebase; "fijarPin" cifra y guarda el PIN de un técnico (solo admin). Los PIN nunca viajan en Firestore.
 var URL_ENTRAR = 'https://entrar-828319929826.europe-west1.run.app';

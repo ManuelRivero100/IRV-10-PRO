@@ -113,6 +113,7 @@ function _restaurarStats(c){
 // ----- Registro de horario -----
 function _capturarHoras(){
   var c = { vista: _horasVista, hist: _horasHistSel, eq: _horasEq, ctl: _horasCtl, tab: _horasTabSel };
+  if (_horasVista === 'res') c.res = { tecnico: _res.tecnico, admin: _res.admin, paso: _res.paso === 'ver' ? 'ver' : 'lista', id: _res.id, volver: _res.volver };
   if (_horasVista === 'hoy') {
     c.hoy = _leerCampos(['hFecha', 'hInicio', 'hFin', 'hLugar', 'hDieta']);
     c.festivo = !!_horasFestivoManual;
@@ -126,6 +127,7 @@ function _restaurarHoras(c){
   else if (c.vista === 'equipo') { _horasEq = c.eq; horasRenderEquipo(); }
   else if (c.vista === 'control') { _horasCtl = c.ctl; horasRenderControl(); }
   else if (c.vista === 'tab') { _horasTabSel = c.tab; horasRenderTab(); }
+  else if (c.vista === 'res' && c.res) { _res = Object.assign({ borrador: null }, c.res); resPintar(); }
   else if (c.vista === 'hoy' && c.hoy) {
     $('hFecha').value = c.hoy.hFecha; horasCargarDia();
     _ponerCampos({ hInicio: c.hoy.hInicio, hFin: c.hoy.hFin, hLugar: c.hoy.hLugar, hDieta: c.hoy.hDieta });
