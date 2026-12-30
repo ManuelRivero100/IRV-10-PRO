@@ -17,6 +17,13 @@ function horasTipoDia(fecha, festivoManual){
   return 'normal';
 }
 
+// Pago: de lunes a viernes no festivo, de 6:00 a 22:00 todas las horas se pagan como normales (la franja Extra pasa a Normal). Sábados,
+// noches y festivos no cambian. Solo afecta al registro de horas y a sus resúmenes: los códigos de los partes siguen con franjas().
+function horasDesglosePago(fecha, d){
+  var dow=new Date(fecha+'T12:00:00').getDay();
+  if(!d || !d.Extra || dow===0 || dow===6 || _horasEsFestivoNac(fecha)) return d;
+  return Object.assign({}, d, {Normal:(d.Normal||0)+d.Extra, Extra:0});
+}
 // Lun-vie: adicionales = total - 8 h, tomadas de las horas fuera de 8:00-16:00 en orden cronológico.
 // Sábado, domingo y festivo: todo es adicional. Tras medianoche se usa el tipo de día en que empezó
 // la jornada, igual que los partes (generarCore).
@@ -47,7 +54,7 @@ function horasCalcular(fecha, inicio, fin, festivoManual){
       resto-=tomar;
     });
   }
-  return {tipoDia:td, totalMin:total, adicionalesMin:adic, desglose:r};
+  return {tipoDia:td, totalMin:total, adicionalesMin:adic, desglose: td==='normal' ? horasDesglosePago(fecha, r) : r};
 }
 
 // Horas en fracciones (2h 1/2, 3/4h...), igual que en los partes y en el resumen de horas. Si los minutos no son cuartos exactos
@@ -430,6 +437,7 @@ function _horasRegsDe(todo, nombre){
         var prev=todo[horasId(r.tecnico, horasFechaAnterior(r.fecha))];
         if(prev && prev.dieta) r._dieta='regreso';
       }
+      r.desglose=horasDesglosePago(r.fecha, r.desglose); // los registros ya guardados se muestran y se pagan con la regla actual
       return r;
     })
     .filter(function(r){ return r.tecnico===nombre && (r.adicionalesMin>0 || r._dieta); });
