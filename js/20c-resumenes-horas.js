@@ -45,10 +45,13 @@ function _resTotales(dias){
   return t;
 }
 
+// Los resúmenes guardados antes llevan el reparto antiguo: se les aplica la regla de pago actual al mostrarlos (lo guardado no se toca)
+function _resDiasPago(dias){ return dias.map(function(x){ return Object.assign({}, x, {desglose:horasDesglosePago(x.fecha, x.desglose)}); }); }
+
 // Importes por tipo con el mismo cálculo que el resto de la app (precio vigente cada día). Solo administrador.
 function _resImportes(res){
   var imp={Normal:0, Extra:0, Nocturna:0, Festiva:0, Dieta:0, total:0, sinTab:0};
-  res.dias.forEach(function(x){
+  _resDiasPago(res.dias).forEach(function(x){
     var i=_horasImporteDia({tecnico:res.tecnico, fecha:x.fecha, desglose:x.desglose, _dieta:x.dieta});
     if(!i.tab){ imp.sinTab++; return; }
     i.lineas.forEach(function(l){
@@ -62,12 +65,13 @@ function _resImportes(res){
 
 // El texto para enviar: cada día con horas adicionales (fecha, sitio y horas, sin precios) y los totales al final.
 function _resTexto(res, conImportes){
-  var bloques=res.dias.filter(function(x){ return x.adicionalesMin>0; }).map(function(x){
+  var dias=_resDiasPago(res.dias);
+  var bloques=dias.filter(function(x){ return x.adicionalesMin>0; }).map(function(x){
     var sitio=String(x.lugar||'').split('\n').map(function(s){ return s.replace(/\s+/g,' ').trim(); }).filter(Boolean);
     var horas=RES_TIPOS.filter(function(k){ return x.desglose[k]>0; }).map(function(k){ return horasFmt(x.desglose[k])+' '+k; }).join(' · ');
     return [_resFechaDia(x.fecha)].concat(sitio, [horas]).join('\n');
   });
-  var t=_resTotales(res.dias), imp=conImportes ? _resImportes(res) : null, total=['TOTAL'];
+  var t=_resTotales(dias), imp=conImportes ? _resImportes(res) : null, total=['TOTAL'];
   RES_TIPOS.forEach(function(k){
     if(t.desglose[k]>0) total.push(horasFmt(t.desglose[k])+' '+k+(imp ? ' · '+_resEuro(imp[k]) : ''));
   });
