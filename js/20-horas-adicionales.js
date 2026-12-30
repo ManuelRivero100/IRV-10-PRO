@@ -873,7 +873,7 @@ function _horasCtlFilas(nombre, mes, diaIni, diaFin){
     var f=mes+'-'+('0'+d).slice(-2), reg=_horasCtlDatos[horasId(nombre, f)];
     var dow=new Date(y, m-1, d, 12).getDay();
     if(reg) filas.push({dia:d, dow:dow, reg:reg});
-    else if(desde && dow>=1 && dow<=5 && f>=desde && f<hoyS) filas.push({dia:d, dow:dow, falta:true});
+    else if(desde && dow>=1 && dow<=5 && f>=desde && f<hoyS && !_horasEsFestivoNac(f)) filas.push({dia:d, dow:dow, falta:true}); // los festivos no se reclaman
   }
   return filas;
 }
@@ -918,7 +918,7 @@ function horasRenderControl(){
   if(e.tec===null){
     var mesAct=hoy().slice(0,7);
     tit.textContent='\u{1F5D3}️ Control horario · '+HORAS_MESES[+mesAct.slice(5,7)-1]+' '+mesAct.slice(0,4);
-    h+='<div style="font-size:.76rem;color:var(--text2);margin-bottom:10px;">Aviso rojo en cada día de lunes a viernes sin jornada registrada, contando desde que se activa el registro de cada técnico. El día de hoy no cuenta hasta que acaba.</div>';
+    h+='<div style="font-size:.76rem;color:var(--text2);margin-bottom:10px;">Aviso rojo en cada día de lunes a viernes sin jornada registrada (los festivos nacionales no cuentan), contando desde que se activa el registro de cada técnico. El día de hoy no cuenta hasta que acaba.</div>';
     if(!nombres.length) h+='<p style="font-size:.85rem;color:var(--text2);margin:0;">No hay técnicos activos.</p>';
     nombres.forEach(function(n, i){
       var c=_horasCtlCuenta(_horasCtlFilas(n, mesAct, 1, _horasCtlDiasMes(mesAct)));
